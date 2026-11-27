@@ -66,11 +66,29 @@ class MemoryAgent:
     def __init__(self) -> None:
         self.llm = config.make_llm(max_tokens=config.MEMORY_MAX_TOKENS, reasoning_effort="low")
 
-    def extract_candidates(self, traces: list[dict[str, Any]]) -> list[Memory]:
+    def extract_candidates(
+        self,
+        traces: list[dict[str, Any]],
+        prior_rejections: list[dict[str, Any]] | None = None,
+    ) -> list[Memory]:
         valid_traces = [t for t in traces if t.get("status") == "ok" and t.get("score_ok")]
         if not valid_traces:
             return []
         summary = "\n\n---\n\n".join(_format_trace_for_memory_agent(t) for t in valid_traces[:12])
+        if prior_rejections:
+            rej_lines = [
+                f"- REJECTED [{r.get('memory_type')}] {r.get('title')} | tf={r.get('trigger_features')} | val_note={r.get('note')}"
+                for r in prior_rejections
+            ]
+            summary += (
+                "\n\n=== PREVIOUS ROUND REJECTED CANDIDATES (LEARN FROM THESE FAILURES — DO NOT REPEAT!) ===\n"
+                + "\n".join(rej_lines)
+                + "\n\nKey takeaway: Broad regex/format-rewriting memories caused mass false edits on validation tasks. "
+                "Instead, prioritize (1) HIGH-PRECISION Functional Dependency (FD) majority-vote & missing-fill SKILLs "
+                "(requires_fd=True, filter out 'empty', high majority threshold >=0.75, only edit minority/empty cells), "
+                "(2) STRICT anti-false-edit GUARDRAILs (forbid blind global regex/case/unit rewrites, forbid editing high-cardinality free text, "
+                "require conservative per-column change budgets)."
+            )
         user_msg = prompts.MEMORY_EXTRACT_USER_TMPL.format(traces_summary=summary)
         resp = self.llm.invoke([
             {"role": "system", "content": prompts.MEMORY_EXTRACT_SYSTEM},

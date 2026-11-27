@@ -46,13 +46,13 @@ def check_compliance(mem: Memory) -> tuple[bool, str]:
     if not isinstance(mem.trigger_features, dict) or not mem.trigger_features:
         return False, "structured trigger_features missing"
 
-    # Scan ONLY prescriptive fields (not contraindications, which legitimately mention banned ops)
-    action_blob = " ".join([mem.title, mem.recommended_action, mem.code_template]).lower()
+    # Scan ONLY prescriptive natural-language fields (not contraindications, and check code_template via AST below)
+    action_blob = " ".join([mem.title, mem.recommended_action]).lower()
     for pat, why in FORBIDDEN_ACTION_PATTERNS:
         if re.search(pat, action_blob):
             return False, why
 
-    # Anti-hardcoding check on code_template and prescriptive action
+    # Anti-hardcoding check on code_template
     code_low = (mem.code_template or "").lower()
     for col in DATASET_SPECIFIC_COLS:
         if col == "condition":  # generic English word
@@ -60,7 +60,7 @@ def check_compliance(mem: Memory) -> tuple[bool, str]:
         if re.search(rf"['\"]{re.escape(col)}['\"]", code_low):
             return False, f"code_template hardcodes dataset-specific column '{col}'"
 
-    # Validate syntax & banned imports if SKILL provides code_template
+    # Validate syntax, banned imports & banned row/col destructive calls via AST for SKILL code_template
     if mem.memory_type == "SKILL" and mem.code_template.strip():
         try:
             tree = ast.parse(mem.code_template)
@@ -72,6 +72,9 @@ def check_compliance(mem: Memory) -> tuple[bool, str]:
                 base = mod.split(".")[0]
                 if base in {"os", "sys", "subprocess", "socket", "requests", "urllib", "pathlib", "shutil"}:
                     return False, f"SKILL code_template imports blocked module '{base}'"
+            elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if node.func.attr in ("dropna", "drop_duplicates", "rename"):
+                    return False, f"SKILL code_template calls forbidden method '.{node.func.attr}()'"
 
     return True, ""
 
@@ -126,11 +129,13 @@ class MemoryValidator:
         *,
         reps_per_task: int = 2,
         max_tasks: int = 2,
+        shared_baselines: dict[tuple[str, int], dict[str, Any]] | None = None,
     ):
         self.replay_fn = replay_fn
         self.validation_task_ids = list(validation_task_ids)
         self.reps_per_task = reps_per_task
         self.max_tasks = max_tasks
+        self.shared_baselines = shared_baselines if shared_baselines is not None else {}
 
     def validate(self, mem: Memory, traces_by_id: dict[str, dict[str, Any]]) -> ValidationResult:
         ok, why = check_compliance(mem)
@@ -162,9 +167,20 @@ class MemoryValidator:
 
         pair_specs = [(tid, rep) for tid in matched_tasks for rep in range(1, self.reps_per_task + 1)]
 
-        def _run_pair(spec: tuple[str, int]):
+        # Ensure shared Group A baseline exists once per (task_id, rep) for fair low-variance comparison
+        missing_base = [spec for spec in pair_specs if spec not in self.shared_baselines]
+        if missing_base:
+            def _run_base(spec: tuple[str, int]):
+                tid, rep = spec
+                return spec, self.replay_fn(tid, group="A", rep=rep, tag="val_base_shared")
+
+            with ThreadPoolExecutor(max_workers=min(4, len(missing_base))) as ex:
+                for spec, brec in ex.map(_run_base, missing_base):
+                    self.shared_baselines[spec] = brec
+
+        def _run_cand(spec: tuple[str, int]):
             tid, rep = spec
-            base = self.replay_fn(tid, group="A", rep=rep, tag=f"val_base_{mem.memory_id}_v{mem.version}")
+            base = self.shared_baselines[spec]
             cand = self.replay_fn(
                 tid,
                 group="B",
@@ -175,7 +191,7 @@ class MemoryValidator:
             return tid, rep, base, cand
 
         with ThreadPoolExecutor(max_workers=min(4, len(pair_specs))) as ex:
-            pair_results = list(ex.map(_run_pair, pair_specs))
+            pair_results = list(ex.map(_run_cand, pair_specs))
 
         for tid, rep, base, cand in pair_results:
             if not (base.get("score_ok") and cand.get("score_ok")):

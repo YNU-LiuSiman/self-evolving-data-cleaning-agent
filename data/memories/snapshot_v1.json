@@ -1,0 +1,102 @@
+[
+  {
+    "memory_id": "mem_2c56634f2f",
+    "version": 1,
+    "parent_version": null,
+    "memory_type": "GUARDRAIL",
+    "status": "ACTIVE",
+    "title": "高基数自由文本禁止改写",
+    "trigger_features": {
+      "requires_fd": false,
+      "target_col_kinds": [
+        "free_text_high_card",
+        "medium_card_text"
+      ],
+      "error_types": [
+        "T",
+        "FI"
+      ],
+      "exclude_when_only_kinds": []
+    },
+    "condition": "目标列被识别为free_text_high_card或高基数medium_card_text，且没有可靠FD/字典约束可判定唯一正确写法时，不得对该列非空内容做词形、大小写、标点或空格重写。",
+    "contraindications": "低基数类别列在FD高置信多数投票下可修复；若列只是缺失令牌归一化（如空串转'empty'）可执行；若存在明确且经校验的编码字典，可仅映射非法码值而非自由文本。",
+    "recommended_action": "高基数自由文本列只允许处理缺失值令牌和极端空白，不应做任何语义保持以外的规范化；任何非空值改写都需逐值证据或FD支持，否则跳过该列。",
+    "code_template": "def allow_text_edit(unique_ratio, kind, fd_supported=False):\n    if kind == 'free_text_high_card':\n        return False\n    if kind == 'medium_card_text' and unique_ratio > 0.30 and not fd_supported:\n        return False\n    return fd_supported",
+    "max_change_ratio_hint": 0.05,
+    "evidence": "医院任务中free_text_high_card列产生78个false edits；航班任务中medium_card_text来源列产生74个false edits；啤酒任务中medium_card_text城市列产生36个false edits，说明无FD支持的自由文本/高基数文本改写几乎都是误改。",
+    "source_run_ids": [
+      "learn_A_hospital_orig_r2_learn_20261127_202829_b91c0e",
+      "learn_A_flights_orig_r2_learn_20261127_202903_cec541",
+      "learn_A_beers_orig_r1_learn_20261127_202944_02a7e9"
+    ],
+    "validation_evidence": {
+      "task_ids": [
+        "hospital_0.5",
+        "flights_0.5"
+      ],
+      "delta_edr": 2.757575757575758,
+      "delta_precision": 0.3669069179912011,
+      "delta_false_edits": -466.5,
+      "note": "tasks=['hospital_0.5', 'flights_0.5'] pairs=4 mean_ΔEDR=+2.7576 mean_ΔPrec=+0.3669 mean_ΔFalseEdits=-466.5 adopted=3/4"
+    },
+    "confidence": 0.9,
+    "retrieved_count": 0,
+    "adopted_count": 0,
+    "helped_count": 0,
+    "harmed_count": 0,
+    "created_at": "2026-11-27T15:41:04Z",
+    "updated_at": "2026-11-27T15:45:27Z"
+  },
+  {
+    "memory_id": "mem_daf92da6d7",
+    "version": 1,
+    "parent_version": null,
+    "memory_type": "GUARDRAIL",
+    "status": "ACTIVE",
+    "title": "非空值禁全局格式重写",
+    "trigger_features": {
+      "requires_fd": false,
+      "target_col_kinds": [
+        "numeric_with_unit",
+        "numeric",
+        "medium_card_text",
+        "free_text_high_card",
+        "datetime_like"
+      ],
+      "error_types": [
+        "T",
+        "FI"
+      ],
+      "exclude_when_only_kinds": []
+    },
+    "condition": "任何清洗计划提出对目标列中所有非空值统一做正则抽取、大小写转换、单位补全、去分隔符或时间重排版时，必须触发本保护；尤其当列内已有大量合规值时。",
+    "contraindications": "仅当绝大多数非空值均不满足最低合规模式、且清洗目标明确为修复空值/解析失败值时可局部执行；若列是free_text_high_card或标识型数值列，即使格式看似可统一也不得整列重写。",
+    "recommended_action": "先检测非空值中已合规比例，仅对缺失值或明确不可解析值做最小修复；对已合规非空值保持原样；执行前计算预计改动数，若超过列行数的15%或有大量非空值被改写，则整列跳过。",
+    "code_template": "def within_budget(series, edit_mask, budget=0.15):\n    total = len(series)\n    edits = int(edit_mask.fillna(False).sum()) if hasattr(edit_mask, 'fillna') else int(edit_mask.sum())\n    return total > 0 and edits / total <= budget",
+    "max_change_ratio_hint": 0.15,
+    "evidence": "啤酒任务中numeric_with_unit整列改写造成单列2405个false edits，另一轮同列数百个误改；医院任务中numeric_with_unit单列833个误改；航班任务datetime_like整列重排造成数百误改。核心共同点是已合规非空值被批量重写。",
+    "source_run_ids": [
+      "learn_A_beers_orig_r2_learn_20261127_202946_1798cf",
+      "learn_A_beers_orig_r1_learn_20261127_202944_02a7e9",
+      "learn_A_hospital_orig_r1_learn_20261127_202829_69a9be",
+      "learn_A_flights_orig_r2_learn_20261127_202903_cec541"
+    ],
+    "validation_evidence": {
+      "task_ids": [
+        "hospital_0.5",
+        "flights_0.5"
+      ],
+      "delta_edr": 3.63510101010101,
+      "delta_precision": 0.42693050692322054,
+      "delta_false_edits": -603.6666666666666,
+      "note": "tasks=['hospital_0.5', 'flights_0.5'] pairs=3 mean_ΔEDR=+3.6351 mean_ΔPrec=+0.4269 mean_ΔFalseEdits=-603.7 adopted=3/3"
+    },
+    "confidence": 0.9,
+    "retrieved_count": 0,
+    "adopted_count": 0,
+    "helped_count": 0,
+    "harmed_count": 0,
+    "created_at": "2026-11-27T15:41:04Z",
+    "updated_at": "2026-11-27T15:43:33Z"
+  }
+]

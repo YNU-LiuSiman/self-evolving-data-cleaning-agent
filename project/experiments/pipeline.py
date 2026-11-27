@@ -64,7 +64,22 @@ def stage_extract(val_reps: int = 2, val_max_tasks: int = 2) -> None:
     traces_by_id = {t["run_id"]: t for t in learn_traces}
     print(f"[extract] loaded {len(learn_traces)} learn traces", flush=True)
 
-    candidates = MemoryAgent().extract_candidates(learn_traces)
+    # Pass any prior validation rejections (from Validation Set ONLY) for iterative reflection
+    prior_rej = [
+        {
+            "memory_id": m.memory_id,
+            "memory_type": m.memory_type,
+            "title": m.title,
+            "trigger_features": m.trigger_features,
+            "note": (m.validation_evidence or {}).get("note", ""),
+        }
+        for m in store.latest()
+        if m.status == "REJECTED"
+    ]
+    if prior_rej:
+        print(f"[extract] feeding {len(prior_rej)} prior validation rejections for round-2 reflection", flush=True)
+
+    candidates = MemoryAgent().extract_candidates(learn_traces, prior_rejections=prior_rej or None)
     print(f"[extract] MemoryAgent proposed {len(candidates)} candidates", flush=True)
     for c in candidates:
         store.insert_memory(c, event="EXTRACTED", detail=f"{c.memory_type}: {c.title}")
