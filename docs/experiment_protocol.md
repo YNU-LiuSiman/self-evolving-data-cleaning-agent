@@ -1,60 +1,38 @@
-# 实验协议（预注册）
+# 实验协议（v2：零人工提示 + 100% 零 Rayyan 接触跨域协议）
 
-> 本协议在正式对照实验前锁定全部变量、阈值与研究问题判定标准，杜绝“看结果改口径”。
+> 本协议在 v1（git commit `9e71a54`）基础上升级为**5 领域零 `rayyan` 接触**的严格盲测设定，消除任何关于“人工方向提示”或“演化接触目标域”的争议。
 
 ---
 
 ## 1. 四个独立研究问题（互不替代）
 
-| 编号 | 研究问题 | 核心可观测证据 | 判定口径 |
-|---|---|---|---|
-| **Q1** | 记忆闭环是否真正实现？ | L1 轨迹 → 候选提炼 → 独立验证日志 → SQLite 版本库 → 三阶段检索日志 → 反例演化事件 | 六段链路全部真实落盘且 ID 全程可追溯即“成立” |
-| **Q2** | 记忆是否真正改变了 Agent 决策？ | 检索日志 + 显式 `# MEM_DECISION` + AST 静态特征差异 + 改动单元格/列集合差异 | B/C 组不仅命中代码注释，还在 AST 特征或实际改动集合上与 A 组产生一致差异 |
-| **Q3** | 记忆是否改善了清洗效果与数据安全性？ | 官方 `evaluate_result.py` 指标：**EDR（主）**、Precision、Recall、F1、**误改单元格数（False Edits）**、结构保持率 | 在相同留出任务上，记忆组在保持 100% 结构合规前提下，均值 EDR 提升且/或误改数显著下降 |
-| **Q4** | 记忆是否具备自我纠错能力？ | 真实误改反例（非崩溃）→ 版本演化（`v1→v2` 或 `RETIRE`）→ 独立留出集上 C 组（演化后）vs B 组（冻结 v1）行为与指标差异 | 演化由真实反例驱动、旧版本留存，且在留出集上观察到行为收敛或误改下降/EDR 改善 |
-
----
-
-## 2. 实验组设计与变量控制
-
-| 组别 | 记忆状态 | 说明 |
+| 编号 | 研究问题 | 核心可观测证据 |
 |---|---|---|
-| **Group A (Baseline)** | 无记忆 | 仅输入 Tier 1 契约 + Tier 2 脏表画像；无 `default_clean` 黑盒 |
-| **Group B (Static Memory)** | 冻结 v1 快照 (`snapshot_v1.json`) | 启用验证通过的初始记忆库，后续反馈阶段**不更新** |
-| **Group C (Self-Evolving)** | 动态演进 SQLite 库 | 起点同 v1；经 Feedback 集反例驱动演化后，在 R2 留出集使用最新版本 |
-
-**固定受控变量**：
-- 基础模型：`deepseek-v4-1-flash-261017`（`https://api.openai-next.com/v1`）
-- 嵌入模型：`text-embedding-3-small`（SQLite 缓存，离线自动降级字符 3-gram）
-- 温度：`temperature = 0`；`reasoning_effort = "low"`；`CODE_MAX_TOKENS = 10000`
-- 契约版本：`contract_v1_clean_native`（三组完全一致，每条 trace 记录 `prompt_hash`）
-- 沙箱参数：`timeout = 90s`、`memory_limit = 4096MB`、单线程 BLAS、stdout 隔离
-- 评分器：UniClean 官方 `evaluate_result.py`（只读副本评分，不改口径）
+| **Q1** | 记忆闭环与零提示自主提炼是否成立？ | 空库起步 → 5 领域对比挖掘 → 零提示归纳 → CEGAR 自主精炼与门禁筛选 → SQLite 版本库 → 三阶段检索 → 反例演化全链路留痕 |
+| **Q2** | 记忆是否真正改变了 Agent 决策？ | 检索硬门控差异化召回日志 + `# MEM_DECISION` + AST 特征差异 + 改动单元格/列级分布差异 |
+| **Q3** | 记忆是否改善了清洗效果与数据安全性？ | UniClean 官方 `evaluate_result.py` 指标：**EDR（主）**、Precision、Recall、F1、**误改格数（FP）**、结构合规率 |
+| **Q4** | 零目标域接触下的自我纠错是否有效？ | 非 `rayyan` 反馈集真实反例 → 版本演化（`v1→v2` / `KEEP`）→ 100% 盲测留出集上 C(v2) vs B(冻结 v1) 对比 |
 
 ---
 
-## 3. 任务划分与执行矩阵
+## 2. 100% 零 `rayyan` 接触的五阶段任务划分
 
-| 阶段 | 任务集合 | 实验组 | 重复次数 | 目的 |
-|---|---|---|---|---|
-| `learn` | `hospital_orig`, `flights_orig`, `beers_orig` | A | 2 | 产生真实基线清洗轨迹与列级误改诊断 |
-| `extract` | `hospital_0.5`, `flights_0.5`, `beers_0.5` | A vs A+m | 2/匹配任务 | 提炼 `GUARDRAIL`/`SKILL` 候选并独立成对验证，导出 `snapshot_v1.json` |
-| `test1` | `rayyan_orig`（跨域）, `beers_1.5`（同域未见错误率） | A / B / C | 3 | 第一轮三组对照（检验初始验证记忆效果） |
-| `evolve` | `beers_2`, `flights_2`, `rayyan_0.5` | C | 1 | 收集高错误率/跨域真实误改反例，驱动 Memory Agent 提案与 Updater 版本演化 |
-| `test2` | `rayyan_1`, `rayyan_2`（严格留出跨域） | A / B / C | 3 | 第二轮留出复测：对比 A（无记忆）vs B（冻结 v1）vs C（演化后 v2+） |
-
----
-
-## 4. 预注册验证门禁阈值
-
-- **ACCEPT**：$\overline{\Delta \text{EDR}} \ge -0.005$ 且 $\overline{\Delta \text{Precision}} \ge -0.015$ 且 $\overline{\Delta \text{FalseEdits}} \le +25$，且（存在 AST 级采纳证据 或 $\overline{\Delta \text{EDR}} \ge +0.02$）
-- **CONFLICT**：$\overline{\Delta \text{EDR}} \le -0.04$ 或 $\overline{\Delta \text{Precision}} \le -0.05$ 或 $\overline{\Delta \text{FalseEdits}} \ge +80$
-- **REJECT**：静态合规/防硬编码/证据溯源未通过
-- **NEED_MORE_EVIDENCE**：其余边界情况（保持 `CANDIDATE`，不入正式库）
+| 阶段 | 任务列表 | 实验组 | 温度 | 重复 | 隔离边界 |
+|---|---|---|---|---|---|
+| **`learn`** | `hospital_orig`, `flights_orig`, `beers_orig`, `tax1k_0.5`, `soccer1k_0.5` | A | `0.4`（仅探索） | 3 | 5 个真实领域探索成败对照，**零 `rayyan`** |
+| **`extract` (+ CEGAR)** | `hospital_0.5`, `flights_0.5`, `beers_0.5`, `tax1k_1`, `soccer1k_1` | A vs A+m | `0.0` | 2/匹配任务 | 独立验证与 CEGAR 自主精炼，**零 `rayyan`**；导出 `snapshot_v1.json` |
+| **`test1`** | `rayyan_orig`（**零接触跨域**）, `beers_1.5`（同域未见错误率） | A / B / C | `0.0` | 3 | 第一轮三组对照（B/C 起点同为 v1） |
+| **`evolve`** | `beers_2`, `flights_2`, `tax1k_2`, `soccer1k_2` | C | `0.0` | 1 | **严格零 `rayyan` 接触**的高错率反馈，驱动差异化演化（`NARROW` / `ADD_CONTRAINDICATION` / `KEEP`） |
+| **`test2`** | `rayyan_1`, `rayyan_2`（**100% 零接触跨域盲测**） | A / B / C | `0.0` | 3 | 终局对照：A（无记忆）vs B（冻结 v1）vs C（演化 v2） |
 
 ---
 
-## 5. 失败与异常统计规范
+## 3. 固定受控变量与预注册门禁
 
-- 任何执行失败（`status=failed`）或评分失败（`score_ok=false`）**绝不使用启发式规则兜底掩盖**；
-- 报告中单列成功率（`ok/total`）、结构合规率（`struct_ok/ok`）、逐次原始 EDR 值、均值、标准差与平均误改单元格数。
+- **模型**：`deepseek-v4-1-flash-261017`（`reasoning_effort=low`, `CODE_MAX_TOKENS=10000`, `MEMORY_MAX_TOKENS=12000`）；嵌入模型 `text-embedding-3-small`（SQLite 缓存）；
+- **验证门禁（严格预注册）**：
+  - `ACCEPT`：$\overline{\Delta\text{EDR}} \ge -0.005$ 且 $\overline{\Delta\text{Prec}} \ge -0.015$ 且 $\overline{\Delta\text{FP}} \le +25$ 且（存在 AST 级采纳证据或 $\overline{\Delta\text{EDR}} \ge +0.02$）；
+  - `CONFLICT`：$\overline{\Delta\text{EDR}} \le -0.04$ 或 $\overline{\Delta\text{Prec}} \le -0.05$ 或 $\overline{\Delta\text{FP}} \ge +80$；
+  - `REJECT`：静态 AST 合规/防硬编码/证据校验未通过；
+  - 其余保持 `CANDIDATE`（`NEED_MORE_EVIDENCE`）。
+- **无静默兜底**：失败运行均不以启发式替代，如实计入成功率。

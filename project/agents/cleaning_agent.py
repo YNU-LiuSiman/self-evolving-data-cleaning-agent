@@ -52,6 +52,7 @@ class CleaningAgent:
         run_dir: Path,
         memories: list[Memory] | None = None,
         data_profile: str | None = None,
+        temperature: float | None = None,
     ) -> dict[str, Any]:
         from ai_data_science_team.agents.data_cleaning_agent import make_data_cleaning_agent
 
@@ -61,6 +62,7 @@ class CleaningAgent:
         profile = data_profile if data_profile is not None else adapter.profile_for_prompt(df, task)
         brief = self.build_brief(profile, mems)
         prompt_hash = hashlib.sha256(brief.encode("utf-8")).hexdigest()[:12]
+        eff_temp = config.TEMPERATURE if temperature is None else float(temperature)
 
         counter = TokenCounter()
         cb = build_token_callback(counter)
@@ -68,7 +70,7 @@ class CleaningAgent:
         # Keep summary_max_chars tight (1200) since Tier 2 already gives a rich read-only profile;
         # this cuts prompt_tokens by ~75% compared to upstream defaults.
         agent = make_data_cleaning_agent(
-            config.make_llm(max_tokens=config.CODE_MAX_TOKENS),
+            config.make_llm(max_tokens=config.CODE_MAX_TOKENS, temperature=eff_temp),
             log=False,
             bypass_recommended_steps=True,
             bypass_explain_code=True,
@@ -88,7 +90,7 @@ class CleaningAgent:
             "agent_version": self.agent_version,
             "model": config.MODEL,
             "reasoning_effort": config.REASONING_EFFORT,
-            "temperature": config.TEMPERATURE,
+            "temperature": eff_temp,
             "prompt_version": prompts.CONTRACT_VERSION,
             "prompt_hash": prompt_hash,
             "prompt_chars": len(brief),

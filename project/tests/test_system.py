@@ -247,14 +247,48 @@ def test_three_level_adoption_detection():
 
 
 def test_adapter_feature_extraction_on_real_uniclean_rayyan():
-    """Verify real UniClean rayyan_1 loads cleanly & detects non-standard null tokens without crashing."""
-    t = adapter.get_task("rayyan_1")
-    df = adapter.load_dirty(t)
-    assert len(df) == 1000
-    feats = adapter.extract_table_features(df, t)
-    assert feats["has_fd"] is True
-    assert "free_text_high_card" in feats["present_col_kinds"]
-    prof = adapter.profile_for_prompt(df, t)
-    assert len(prof) <= 3400
-    inv = adapter.check_invariants(df, df.copy())
-    assert inv["structure_ok"] is True
+    """Verify real UniClean rayyan_1, tax1k_0.5, soccer1k_0.5 load cleanly without crashing."""
+    for tid in ("rayyan_1", "tax1k_0.5", "soccer1k_0.5"):
+        t = adapter.get_task(tid)
+        df = adapter.load_dirty(t)
+        assert len(df) == 1000
+        feats = adapter.extract_table_features(df, t)
+        assert feats["has_fd"] is True
+        prof = adapter.profile_for_prompt(df, t)
+        assert len(prof) <= 3400
+        inv = adapter.check_invariants(df, df.copy())
+        assert inv["structure_ok"] is True
+
+
+def test_contrastive_pair_mining_and_zero_rayyan_feedback_split():
+    """Verify Contrastive Pair Mining aligns Best vs Worst runs and Feedback Set has ZERO rayyan tasks."""
+    from project import config
+    from project.agents.memory_agent import build_contrastive_pairs
+
+    assert all("rayyan" not in t for t in config.LEARNING_TASKS)
+    assert all("rayyan" not in t for t in config.VALIDATION_TASKS)
+    assert all("rayyan" not in t for t in config.FEEDBACK_TASKS)
+
+    traces = [
+        {
+            "run_id": "r_bad", "task_id": "beers_orig", "status": "ok", "score_ok": True,
+            "metrics": {"edr": 0.1, "accuracy": 0.2, "recall": 0.1},
+            "column_diagnostics": {"total_tp": 10, "total_fp": 500, "columns": {}},
+            "ast_features": {"ops": {"uses_groupby": False, "uses_regex": True}},
+            "table_features": {"has_fd": True, "kind_counts": {"numeric": 2}, "col_kinds": {}},
+            "changed_cells": 510, "code": "def data_cleaner(df): return df",
+        },
+        {
+            "run_id": "r_good", "task_id": "beers_orig", "status": "ok", "score_ok": True,
+            "metrics": {"edr": 0.85, "accuracy": 0.9, "recall": 0.86},
+            "column_diagnostics": {"total_tp": 800, "total_fp": 20, "columns": {}},
+            "ast_features": {"ops": {"uses_groupby": True, "uses_regex": True}},
+            "table_features": {"has_fd": True, "kind_counts": {"numeric": 2}, "col_kinds": {}},
+            "changed_cells": 820, "code": "def data_cleaner(df): return df",
+        },
+    ]
+    out = build_contrastive_pairs(traces)
+    assert "[BEST RUN] r_good" in out
+    assert "[WORST RUN] r_bad" in out
+    assert "uses_groupby: best=True vs worst=False" in out
+

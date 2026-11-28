@@ -23,6 +23,8 @@ DATASET_META: dict[str, tuple[str, str, str, list[str]]] = {
     "flights": ("2_flights", "2_flights", "flights", ["MV", "FI", "VAD"]),
     "beers": ("3_beers", "3_beers", "beers", ["MV", "FI", "VAD", "T"]),
     "rayyan": ("4_rayyan", "4_rayyan", "rayyan", ["T", "MV", "FI", "VAD"]),
+    "tax1k": ("5_tax", "5_tax/subset_tax_1k", "tax", ["T", "MV", "FI", "VAD"]),
+    "soccer1k": ("6_soccer", "6_soccer/subset_directly_extract_soccer_1k", "soccer", ["T", "MV", "FI", "VAD"]),
 }
 
 VALID_RATES = ["0.25", "0.5", "0.75", "1", "1.25", "1.5", "1.75", "2"]
@@ -40,7 +42,7 @@ class Task:
 
 
 def get_task(task_id: str) -> Task:
-    """Resolve a logical task_id like 'hospital_orig', 'beers_1.5', 'rayyan_1' into file paths."""
+    """Resolve a logical task_id like 'hospital_orig', 'beers_1.5', 'tax1k_0.5', 'soccer1k_1', 'rayyan_1'."""
     parts = task_id.split("_", 1)
     if len(parts) != 2 or parts[0] not in DATASET_META:
         raise ValueError(f"Unknown task_id: {task_id}")
@@ -55,8 +57,14 @@ def get_task(task_id: str) -> Task:
     else:
         if variant not in VALID_RATES:
             raise ValueError(f"Invalid error rate '{variant}' in task_id '{task_id}'")
-        dirty_path = ART_ROOT / art_sub / f"dirty_mixed_{variant}" / f"dirty_{art_prefix}_mix_{variant}.csv"
-        clean_path = ART_ROOT / art_sub / "clean_index.csv"
+        art_dir = ART_ROOT / art_sub
+        dirty_path = art_dir / f"dirty_mixed_{variant}" / f"dirty_{art_prefix}_mix_{variant}.csv"
+        if ds == "tax1k":
+            clean_path = art_dir / "subset_tax_1k_clean_index.csv"
+        elif ds == "soccer1k":
+            clean_path = art_dir / "subset_directly_extract_soccer_1k_clean_index.csv"
+        else:
+            clean_path = art_dir / "clean_index.csv"
 
     if not dirty_path.exists():
         raise FileNotFoundError(f"Dirty CSV missing: {dirty_path}")

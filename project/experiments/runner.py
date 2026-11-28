@@ -52,6 +52,7 @@ class ExperimentRunner:
         tag: str = "run",
         memory_override: list[Memory] | None = None,
         use_memory: bool | None = None,
+        temperature: float | None = None,
     ) -> dict[str, Any]:
         ts_tag = time.strftime("%Y%m%d_%H%M%S", time.localtime())
         run_id = f"{self.experiment}_{group}_{task_id}_r{rep}_{tag}_{ts_tag}_{uuid.uuid4().hex[:6]}"
@@ -98,6 +99,7 @@ class ExperimentRunner:
             run_dir=run_dir,
             memories=selected_mems,
             data_profile=data_profile,
+            temperature=temperature,
         )
         rec["experiment"] = self.experiment
         rec["rep"] = rep

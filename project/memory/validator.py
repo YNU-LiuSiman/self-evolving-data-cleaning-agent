@@ -30,6 +30,8 @@ DATASET_SPECIFIC_COLS = [
     "beer_name", "brewery_name", "brewery_id", "ounces", "ibu", "abv",
     "sched_dep_time", "act_dep_time", "sched_arr_time", "act_arr_time",
     "article_title", "journal_title", "journal_issn", "author_list", "article_jvolumn",
+    "maritalstatus", "haschild", "singleexemp", "marriedexemp", "childexemp", "areacode",
+    "birthyear", "birthplace", "stadium", "manager",
 ]
 
 
@@ -162,6 +164,7 @@ class MemoryValidator:
         d_fps: list[float] = []
         adopted_hits = 0
         evidence_notes: list[str] = []
+        pair_diags: list[dict[str, Any]] = []
 
         from concurrent.futures import ThreadPoolExecutor
 
@@ -195,8 +198,16 @@ class MemoryValidator:
 
         for tid, rep, base, cand in pair_results:
             if not (base.get("score_ok") and cand.get("score_ok")):
+                pair_diags.append({
+                    "task_id": tid, "rep": rep, "status": "failed_or_unscored",
+                    "cand_error": (cand.get("error") or "")[:300],
+                })
                 continue
             if not (base.get("invariants", {}).get("structure_ok") and cand.get("invariants", {}).get("structure_ok")):
+                pair_diags.append({
+                    "task_id": tid, "rep": rep, "status": "invariant_violated",
+                    "cand_invariants": cand.get("invariants"),
+                })
                 continue
 
             base_ids.append(base["run_id"])
@@ -209,8 +220,10 @@ class MemoryValidator:
                 d_precs.append(cp - bp)
             d_edrs.append(d_edr)
 
-            bfp = (base.get("column_diagnostics") or {}).get("total_fp", 0)
-            cfp = (cand.get("column_diagnostics") or {}).get("total_fp", 0)
+            b_diag = base.get("column_diagnostics") or {}
+            c_diag = cand.get("column_diagnostics") or {}
+            bfp = b_diag.get("total_fp", 0)
+            cfp = c_diag.get("total_fp", 0)
             d_fps.append(float(cfp - bfp))
 
             adopt = detect_memory_adoption([mem], cand.get("code") or "", extract_ast_features(cand.get("code") or ""))
@@ -221,6 +234,38 @@ class MemoryValidator:
             else:
                 evidence_notes.append(f"{tid}#r{rep}:not_adopted({info.get('declared')})")
 
+            # Build leakage-free per-column Base vs Cand diagnostic for CEGAR self-refinement
+            col_kinds = (cand.get("table_features") or {}).get("col_kinds") or {}
+            b_cols = b_diag.get("columns") or {}
+            c_cols = c_diag.get("columns") or {}
+            col_diffs = []
+            for cname in sorted(set(b_cols.keys()) | set(c_cols.keys())):
+                bc = b_cols.get(cname) or {}
+                cc = c_cols.get(cname) or {}
+                dfp = cc.get("incorrectly_repaired", 0) - bc.get("incorrectly_repaired", 0)
+                dtp = cc.get("correctly_repaired", 0) - bc.get("correctly_repaired", 0)
+                if dfp != 0 or dtp != 0:
+                    col_diffs.append({
+                        "col_kind": col_kinds.get(cname, "unknown"),
+                        "base_tp": bc.get("correctly_repaired", 0),
+                        "cand_tp": cc.get("correctly_repaired", 0),
+                        "base_fp": bc.get("incorrectly_repaired", 0),
+                        "cand_fp": cc.get("incorrectly_repaired", 0),
+                        "cand_unrepaired": cc.get("unrepaired", 0),
+                    })
+            col_diffs.sort(key=lambda x: abs(x["cand_fp"] - x["base_fp"]) + abs(x["cand_tp"] - x["base_tp"]), reverse=True)
+            pair_diags.append({
+                "task_id": tid,
+                "rep": rep,
+                "has_fd": (cand.get("table_features") or {}).get("has_fd"),
+                "base_edr": bm.get("edr"), "cand_edr": cm.get("edr"), "delta_edr": round(d_edr, 4),
+                "base_prec": bp, "cand_prec": cp,
+                "base_fp": bfp, "cand_fp": cfp, "delta_fp": cfp - bfp,
+                "adoption": info,
+                "top_col_kind_diffs": col_diffs[:6],
+                "cand_code_excerpt": (cand.get("code") or "")[:1200],
+            })
+
         if not d_edrs:
             return ValidationResult(
                 mem.memory_id,
@@ -228,6 +273,7 @@ class MemoryValidator:
                 "NEED_MORE_EVIDENCE",
                 "all validation replays failed or violated invariants",
                 task_ids=matched_tasks,
+                pair_diagnostics=pair_diags,
             )
 
         mean_d_edr = sum(d_edrs) / len(d_edrs)
@@ -249,7 +295,7 @@ class MemoryValidator:
                 mem.memory_id, mem.version, "CONFLICT", summary,
                 task_ids=matched_tasks, base_run_ids=base_ids, cand_run_ids=cand_ids,
                 delta_edr=mean_d_edr, delta_precision=mean_d_prec, delta_false_edits=mean_d_fp,
-                application_evidence=app_str,
+                application_evidence=app_str, pair_diagnostics=pair_diags,
             )
 
         # Accept check: non-regression + safe false-edit bound + (adopted OR clear measurable gain)
@@ -263,12 +309,12 @@ class MemoryValidator:
                 mem.memory_id, mem.version, "ACCEPT", summary,
                 task_ids=matched_tasks, base_run_ids=base_ids, cand_run_ids=cand_ids,
                 delta_edr=mean_d_edr, delta_precision=mean_d_prec, delta_false_edits=mean_d_fp,
-                application_evidence=app_str,
+                application_evidence=app_str, pair_diagnostics=pair_diags,
             )
 
         return ValidationResult(
             mem.memory_id, mem.version, "NEED_MORE_EVIDENCE", summary,
             task_ids=matched_tasks, base_run_ids=base_ids, cand_run_ids=cand_ids,
             delta_edr=mean_d_edr, delta_precision=mean_d_prec, delta_false_edits=mean_d_fp,
-            application_evidence=app_str,
+            application_evidence=app_str, pair_diagnostics=pair_diags,
         )

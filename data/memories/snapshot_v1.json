@@ -1,102 +1,218 @@
 [
   {
-    "memory_id": "mem_2c56634f2f",
+    "memory_id": "mem_63e99b1f56",
     "version": 1,
     "parent_version": null,
     "memory_type": "GUARDRAIL",
     "status": "ACTIVE",
-    "title": "高基数自由文本禁止改写",
+    "title": "异构列禁破坏性抽取",
     "trigger_features": {
       "requires_fd": false,
       "target_col_kinds": [
+        "numeric_with_unit",
         "free_text_high_card",
+        "numeric"
+      ],
+      "error_types": [
+        "VAD",
+        "FI"
+      ],
+      "exclude_when_only_kinds": [
+        "low_card_categorical",
+        "medium_card_text"
+      ]
+    },
+    "condition": "When cleaning heterogeneous value/unit or free-text columns and the proposed action globally extracts digits, forces one unit/format, lowercases, or maps parse failures to missing.",
+    "contraindications": "Do not apply this guard when a column is already known to be a single canonical typed field and a validated parser can preserve all valid information; do not use it to justify leaving true missing sentinels unnormalized.",
+    "recommended_action": "Normalize only recognized missing sentinels and whitespace; preserve the original cell whenever a typed parse is uncertain or yields an empty result, instead of mass-converting formats or discarding non-numeric content.",
+    "code_template": "# Guard before assigning a parsed value\nif original != sentinel:\n    parsed = parse_value(original)  # typed parser only\n    if parsed is None or parsed == sentinel:\n        parsed = original",
+    "max_change_ratio_hint": 0.01,
+    "evidence": "Worst hospital run applies global digit/format coercion and produces numeric_with_unit FP=937+831, free_text_high_card FP=78, numeric FP=34 with EDR=-3.267; Best FD-group approach limits false edits to FP=42 and reaches EDR=0.811.",
+    "source_run_ids": [
+      "learn_A_hospital_orig_r2_learn_20261128_095658_e078a0",
+      "learn_A_hospital_orig_r3_learn_20261128_095658_95d994"
+    ],
+    "validation_evidence": {
+      "task_ids": [
+        "hospital_0.5",
+        "beers_0.5"
+      ],
+      "delta_edr": 4.534165669856459,
+      "delta_precision": 0.4360330382168619,
+      "delta_false_edits": -778.5,
+      "note": "tasks=['hospital_0.5', 'beers_0.5'] pairs=4 mean_ΔEDR=+4.5342 mean_ΔPrec=+0.4360 mean_ΔFalseEdits=-778.5 adopted=3/4"
+    },
+    "confidence": 0.9,
+    "retrieved_count": 0,
+    "adopted_count": 0,
+    "helped_count": 0,
+    "harmed_count": 0,
+    "created_at": "2026-11-28T02:03:14Z",
+    "updated_at": "2026-11-28T02:08:49Z"
+  },
+  {
+    "memory_id": "mem_aa1784cabf",
+    "version": 1,
+    "parent_version": null,
+    "memory_type": "SKILL",
+    "status": "ACTIVE",
+    "title": "FD分组众数仅补缺失",
+    "trigger_features": {
+      "requires_fd": true,
+      "target_col_kinds": [
+        "low_card_categorical",
+        "medium_card_text"
+      ],
+      "error_types": [
+        "MV",
+        "VAD"
+      ],
+      "exclude_when_only_kinds": [
+        "free_text_high_card",
+        "numeric_with_unit",
+        "numeric",
+        "datetime_like"
+      ]
+    },
+    "condition": "When a table exposes FD-like key groups and a target column contains explicit missing sentinel cells; fill only those sentinel cells using the unambiguous non-missing mode within each key group.",
+    "contraindications": "Do not use on free_text_high_card, continuous numeric, numeric_with_unit, or datetime_like targets; do not fill when key groups are tiny, tied, or have no unique mode; never overwrite already populated non-sentinel cells.",
+    "recommended_action": "Group by key columns, compute the unique non-missing mode per group, map it back only onto sentinel cells, and leave every populated cell unchanged.",
+    "code_template": "def fd_mode_fill_missing(df, target_col, key_cols, sentinel=\"empty\"):\n    import pandas as pd\n    out = df.copy().reset_index(drop=True)\n    if target_col not in out.columns:\n        return out\n    keys = [k for k in key_cols if k in out.columns and k != target_col]\n    if not keys:\n        return out\n    s = out[target_col]\n    valid = s.notna() & (s.astype(str) != sentinel)\n    if not valid.any():\n        return out\n    def _mode(x):\n        x = x[x.notna() & (x.astype(str) != sentinel)]\n        if x.empty:\n            return None\n        m = x.mode()\n        return m.iloc[0] if len(m) == 1 else None\n    modes = (out.loc[valid, keys + [target_col]]\n             .groupby(keys, dropna=False)[target_col]\n             .agg(_mode)\n             .reset_index())\n    modes.columns = keys + [\"__fd_mode\"]\n    merged = out.merge(modes, on=keys, how=\"left\")\n    mask = (out[target_col].astype(str) == sentinel) & merged[\"__fd_mode\"].notna()\n    out.loc[mask, target_col] = merged.loc[mask, \"__fd_mode\"].values\n    return out",
+    "max_change_ratio_hint": 0.05,
+    "evidence": "Best run uses FD-group mode repair with TP=433 FP=42 (EDR=0.811) versus Worst aggressive global coercions with TP=134 FP=1938 (EDR=-3.267); another Best FD-driven missing fill achieves TP=60 FP=15 while Worst canonical/year coercion gives TP=14 FP=22 and negative EDR.",
+    "source_run_ids": [
+      "learn_A_hospital_orig_r3_learn_20261128_095658_95d994",
+      "learn_A_hospital_orig_r2_learn_20261128_095658_e078a0",
+      "learn_A_soccer1k_0.5_r1_learn_20261128_095839_afa369",
+      "learn_A_soccer1k_0.5_r2_learn_20261128_095859_04e52f"
+    ],
+    "validation_evidence": {
+      "task_ids": [
+        "hospital_0.5",
+        "beers_0.5"
+      ],
+      "delta_edr": 3.7354964114832536,
+      "delta_precision": 0.4800145813358901,
+      "delta_false_edits": -718.5,
+      "note": "tasks=['hospital_0.5', 'beers_0.5'] pairs=2 mean_ΔEDR=+3.7355 mean_ΔPrec=+0.4800 mean_ΔFalseEdits=-718.5 adopted=2/2"
+    },
+    "confidence": 0.9,
+    "retrieved_count": 0,
+    "adopted_count": 0,
+    "helped_count": 0,
+    "harmed_count": 0,
+    "created_at": "2026-11-28T02:03:14Z",
+    "updated_at": "2026-11-28T02:07:14Z"
+  },
+  {
+    "memory_id": "mem_c9ce7aef76",
+    "version": 1,
+    "parent_version": null,
+    "memory_type": "GUARDRAIL",
+    "status": "ACTIVE",
+    "title": "类别别名仅映射已知值",
+    "trigger_features": {
+      "requires_fd": false,
+      "target_col_kinds": [
+        "low_card_categorical",
         "medium_card_text"
       ],
       "error_types": [
         "T",
         "FI"
       ],
-      "exclude_when_only_kinds": []
+      "exclude_when_only_kinds": [
+        "free_text_high_card",
+        "numeric",
+        "numeric_with_unit",
+        "datetime_like",
+        "phone_like"
+      ]
     },
-    "condition": "目标列被识别为free_text_high_card或高基数medium_card_text，且没有可靠FD/字典约束可判定唯一正确写法时，不得对该列非空内容做词形、大小写、标点或空格重写。",
-    "contraindications": "低基数类别列在FD高置信多数投票下可修复；若列只是缺失令牌归一化（如空串转'empty'）可执行；若存在明确且经校验的编码字典，可仅映射非法码值而非自由文本。",
-    "recommended_action": "高基数自由文本列只允许处理缺失值令牌和极端空白，不应做任何语义保持以外的规范化；任何非空值改写都需逐值证据或FD支持，否则跳过该列。",
-    "code_template": "def allow_text_edit(unique_ratio, kind, fd_supported=False):\n    if kind == 'free_text_high_card':\n        return False\n    if kind == 'medium_card_text' and unique_ratio > 0.30 and not fd_supported:\n        return False\n    return fd_supported",
-    "max_change_ratio_hint": 0.05,
-    "evidence": "医院任务中free_text_high_card列产生78个false edits；航班任务中medium_card_text来源列产生74个false edits；啤酒任务中medium_card_text城市列产生36个false edits，说明无FD支持的自由文本/高基数文本改写几乎都是误改。",
+    "condition": "When standardizing categorical or short-text columns through case folding, spelling aliases, or canonical category mapping, and a cell does not match any known alias or controlled category.",
+    "contraindications": "Do not apply to free-text/high-cardinality text or identifiers; do not use a global most-frequent value to overwrite unmatched cells; avoid case normalization when case is semantically meaningful or when no small controlled vocabulary exists.",
+    "recommended_action": "Build an explicit alias map only for observed or known variants. Replace only exact/case-insensitive matches to that map and leave every unmatched non-missing value unchanged. Never map unknown values to empty, null, or the most frequent category.",
+    "code_template": "# guard: canonical aliases are applied only to exact known variants\ndef apply_alias(value, alias_map):\n    key = str(value).strip().casefold()\n    return alias_map.get(key, value)  # unknown values are preserved",
+    "max_change_ratio_hint": 0.1,
+    "evidence": "Best tax run learn_A_tax1k_0.5_r3_learn_20261128_095839_29ff93 had FP=0 on one low_card_categorical column and FP=8 on medium_card_text; Worst run learn_A_tax1k_0.5_r1_learn_20261128_095825_a0be7b produced FP=13 on low_card_categorical and FP=35 on medium_card_text. Hospital Worst run learn_A_hospital_orig_r2_learn_20261128_095658_e078a0 produced FP=78 on free_text_high_card after mass case/whitespace normalization, while Best run learn_A_hospital_orig_r3_learn_20261128_095658_95d994 had FP=0 on that kind.",
     "source_run_ids": [
-      "learn_A_hospital_orig_r2_learn_20261127_202829_b91c0e",
-      "learn_A_flights_orig_r2_learn_20261127_202903_cec541",
-      "learn_A_beers_orig_r1_learn_20261127_202944_02a7e9"
+      "learn_A_tax1k_0.5_r3_learn_20261128_095839_29ff93",
+      "learn_A_tax1k_0.5_r1_learn_20261128_095825_a0be7b",
+      "learn_A_hospital_orig_r3_learn_20261128_095658_95d994",
+      "learn_A_hospital_orig_r2_learn_20261128_095658_e078a0"
     ],
     "validation_evidence": {
       "task_ids": [
         "hospital_0.5",
         "flights_0.5"
       ],
-      "delta_edr": 2.757575757575758,
-      "delta_precision": 0.3669069179912011,
-      "delta_false_edits": -466.5,
-      "note": "tasks=['hospital_0.5', 'flights_0.5'] pairs=4 mean_ΔEDR=+2.7576 mean_ΔPrec=+0.3669 mean_ΔFalseEdits=-466.5 adopted=3/4"
+      "delta_edr": 4.490056818181818,
+      "delta_precision": 0.30148744887460865,
+      "delta_false_edits": -753.5,
+      "note": "tasks=['hospital_0.5', 'flights_0.5'] pairs=4 mean_ΔEDR=+4.4901 mean_ΔPrec=+0.3015 mean_ΔFalseEdits=-753.5 adopted=3/4"
     },
     "confidence": 0.9,
     "retrieved_count": 0,
     "adopted_count": 0,
     "helped_count": 0,
     "harmed_count": 0,
-    "created_at": "2026-11-27T15:41:04Z",
-    "updated_at": "2026-11-27T15:45:27Z"
+    "created_at": "2026-11-28T02:10:52Z",
+    "updated_at": "2026-11-28T02:14:02Z"
   },
   {
-    "memory_id": "mem_daf92da6d7",
+    "memory_id": "mem_ef7467c8b3",
     "version": 1,
     "parent_version": null,
     "memory_type": "GUARDRAIL",
     "status": "ACTIVE",
-    "title": "非空值禁全局格式重写",
+    "title": "解析失败保留原值",
     "trigger_features": {
       "requires_fd": false,
       "target_col_kinds": [
-        "numeric_with_unit",
+        "datetime_like",
         "numeric",
-        "medium_card_text",
-        "free_text_high_card",
-        "datetime_like"
+        "numeric_with_unit",
+        "phone_like"
       ],
       "error_types": [
         "T",
-        "FI"
+        "FI",
+        "VAD"
       ],
-      "exclude_when_only_kinds": []
+      "exclude_when_only_kinds": [
+        "low_card_categorical",
+        "medium_card_text",
+        "free_text_high_card"
+      ]
     },
-    "condition": "任何清洗计划提出对目标列中所有非空值统一做正则抽取、大小写转换、单位补全、去分隔符或时间重排版时，必须触发本保护；尤其当列内已有大量合规值时。",
-    "contraindications": "仅当绝大多数非空值均不满足最低合规模式、且清洗目标明确为修复空值/解析失败值时可局部执行；若列是free_text_high_card或标识型数值列，即使格式看似可统一也不得整列重写。",
-    "recommended_action": "先检测非空值中已合规比例，仅对缺失值或明确不可解析值做最小修复；对已合规非空值保持原样；执行前计算预计改动数，若超过列行数的15%或有大量非空值被改写，则整列跳过。",
-    "code_template": "def within_budget(series, edit_mask, budget=0.15):\n    total = len(series)\n    edits = int(edit_mask.fillna(False).sum()) if hasattr(edit_mask, 'fillna') else int(edit_mask.sum())\n    return total > 0 and edits / total <= budget",
-    "max_change_ratio_hint": 0.15,
-    "evidence": "啤酒任务中numeric_with_unit整列改写造成单列2405个false edits，另一轮同列数百个误改；医院任务中numeric_with_unit单列833个误改；航班任务datetime_like整列重排造成数百误改。核心共同点是已合规非空值被批量重写。",
+    "condition": "When standardizing a typed/format column by regex extraction, casting, or pattern parsing and the parsed value does not satisfy the expected type, range, or format, treat the cell as uncertain rather than as missing.",
+    "contraindications": "Do not apply when the original cell is an explicit missing sentinel, when the whole column is unstructured free text, or when a validated cross-field/FD rule proves the current value is invalid. Do not use this guard to preserve clearly malformed identifiers in columns that require one canonical contract format and have a trustworthy repair source.",
+    "recommended_action": "Overwrite a cell only when parsing yields a valid normalized value that differs from the original. If parsing or range/format validation fails, leave the original value unchanged; never convert parse failures to empty solely because a regex did not match.",
+    "code_template": "# guard: parse failure must not erase an existing value\nparsed = parse_fn(original)\nif parsed is not None and is_valid(parsed):\n    return normalize(parsed)\nreturn original  # explicit missing sentinels handled before parsing",
+    "max_change_ratio_hint": 0.05,
+    "evidence": "Best flights run learn_A_flights_orig_r3_learn_20261128_095740_c2b289 made 0 changes and 0 FP on every datetime_like column; Worst run learn_A_flights_orig_r1_learn_20261128_095658_ce1c62 changed 576 cells with FP=575 across datetime_like columns and degraded EDR to -0.0037. In soccer, Best learn_A_soccer1k_0.5_r1_learn_20261128_095839_afa369 had FP=0 on numeric, while Worst learn_A_soccer1k_0.5_r2_learn_20261128_095859_04e52f added FP=7 on numeric by emptying nonconforming year-like values.",
     "source_run_ids": [
-      "learn_A_beers_orig_r2_learn_20261127_202946_1798cf",
-      "learn_A_beers_orig_r1_learn_20261127_202944_02a7e9",
-      "learn_A_hospital_orig_r1_learn_20261127_202829_69a9be",
-      "learn_A_flights_orig_r2_learn_20261127_202903_cec541"
+      "learn_A_flights_orig_r3_learn_20261128_095740_c2b289",
+      "learn_A_flights_orig_r1_learn_20261128_095658_ce1c62",
+      "learn_A_soccer1k_0.5_r1_learn_20261128_095839_afa369",
+      "learn_A_soccer1k_0.5_r2_learn_20261128_095859_04e52f"
     ],
     "validation_evidence": {
       "task_ids": [
         "hospital_0.5",
         "flights_0.5"
       ],
-      "delta_edr": 3.63510101010101,
-      "delta_precision": 0.42693050692322054,
-      "delta_false_edits": -603.6666666666666,
-      "note": "tasks=['hospital_0.5', 'flights_0.5'] pairs=3 mean_ΔEDR=+3.6351 mean_ΔPrec=+0.4269 mean_ΔFalseEdits=-603.7 adopted=3/3"
+      "delta_edr": 2.070549242424242,
+      "delta_precision": 0.2771774766332039,
+      "delta_false_edits": -372.75,
+      "note": "tasks=['hospital_0.5', 'flights_0.5'] pairs=4 mean_ΔEDR=+2.0705 mean_ΔPrec=+0.2772 mean_ΔFalseEdits=-372.8 adopted=4/4"
     },
     "confidence": 0.9,
     "retrieved_count": 0,
     "adopted_count": 0,
     "helped_count": 0,
     "harmed_count": 0,
-    "created_at": "2026-11-27T15:41:04Z",
-    "updated_at": "2026-11-27T15:43:33Z"
+    "created_at": "2026-11-28T02:10:52Z",
+    "updated_at": "2026-11-28T02:12:21Z"
   }
 ]

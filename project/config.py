@@ -1,4 +1,4 @@
-"""Central configuration: paths, LLM/Embedding clients, sandbox & experiment constants."""
+"""Central configuration: paths, LLM/Embedding clients, sandbox & 5-domain zero-leakage splits."""
 from __future__ import annotations
 
 import os
@@ -22,9 +22,11 @@ BASE_URL = os.environ.get("OPENAI_NEXT_BASE_URL", "https://api.openai-next.com/v
 MODEL = os.environ.get("MEMAGENT_MODEL", "deepseek-v4-1-flash-261017")
 EMBED_MODEL = os.environ.get("MEMAGENT_EMBED_MODEL", "text-embedding-3-small")
 TEMPERATURE = float(os.environ.get("MEMAGENT_TEMPERATURE", "0"))
+# Mild exploration temperature used ONLY during Learning stage (Validation/Feedback/Test stay strictly at 0.0)
+LEARN_TEMPERATURE = float(os.environ.get("MEMAGENT_LEARN_TEMPERATURE", "0.4"))
 REASONING_EFFORT = os.environ.get("MEMAGENT_REASONING_EFFORT", "low")
 CODE_MAX_TOKENS = int(os.environ.get("MEMAGENT_CODE_MAX_TOKENS", "10000"))
-MEMORY_MAX_TOKENS = int(os.environ.get("MEMAGENT_MEMORY_MAX_TOKENS", "6000"))
+MEMORY_MAX_TOKENS = int(os.environ.get("MEMAGENT_MEMORY_MAX_TOKENS", "12000"))
 REQUEST_TIMEOUT = int(os.environ.get("MEMAGENT_REQUEST_TIMEOUT", "180"))
 USE_EMBEDDINGS = os.environ.get("MEMAGENT_USE_EMBEDDINGS", "1") != "0"
 
@@ -38,14 +40,14 @@ SANDBOX_ENV = {
     "NUMEXPR_NUM_THREADS": "1",
 }
 
-# ---- Experiment Protocol Splits (Strict Zero-Leakage Separation) ----
-# Learning: A-group runs produce raw traces + column-level diagnostics for MemoryAgent
-LEARNING_TASKS = ["hospital_orig", "flights_orig", "beers_orig"]
-# Validation: Independent tasks for paired candidate replay (feature-matched)
-VALIDATION_TASKS = ["hospital_0.5", "flights_0.5", "beers_0.5"]
-# Update Feedback: High-error / cross-schema feedback to surface over-generalization & trigger evolution
-FEEDBACK_TASKS = ["beers_2", "flights_2", "rayyan_0.5"]
-# Final Test (Strictly held-out until final evaluation): Cross-domain (rayyan) + In-domain unseen rate (beers_1.5)
+# ---- Experiment Protocol Splits (100% Zero Rayyan Contact Before Final Test!) ----
+# Learning: 5 diverse real domains (hospital, flights, beers, tax1k, soccer1k)
+LEARNING_TASKS = ["hospital_orig", "flights_orig", "beers_orig", "tax1k_0.5", "soccer1k_0.5"]
+# Validation: Independent rates on the 5 learning domains for CEGAR verification
+VALIDATION_TASKS = ["hospital_0.5", "flights_0.5", "beers_0.5", "tax1k_1", "soccer1k_1"]
+# Update Feedback: Higher error rates on non-rayyan domains ONLY (ZERO rayyan exposure during evolution!)
+FEEDBACK_TASKS = ["beers_2", "flights_2", "tax1k_2", "soccer1k_2"]
+# Final Test R1 & R2: 100% unseen cross-domain (rayyan) + unseen in-domain rate (beers_1.5)
 TEST_TASKS_R1 = ["rayyan_orig", "beers_1.5"]
 TEST_TASKS_R2 = ["rayyan_1", "rayyan_2"]
 
@@ -63,11 +65,16 @@ def get_api_key() -> str:
     )
 
 
-def make_llm(max_tokens: int | None = None, reasoning_effort: str | None = None) -> Any:
+def make_llm(
+    max_tokens: int | None = None,
+    reasoning_effort: str | None = None,
+    temperature: float | None = None,
+) -> Any:
     """Create a configured ChatOpenAI instance for OpenAI-Next."""
     from langchain_openai import ChatOpenAI
 
     eff = REASONING_EFFORT if reasoning_effort is None else reasoning_effort
+    temp = TEMPERATURE if temperature is None else float(temperature)
     extra: dict[str, Any] = {}
     if eff and eff.lower() not in ("default", "none", "unset"):
         extra["reasoning_effort"] = eff
@@ -76,7 +83,7 @@ def make_llm(max_tokens: int | None = None, reasoning_effort: str | None = None)
         model=MODEL,
         api_key=get_api_key(),
         base_url=BASE_URL,
-        temperature=TEMPERATURE,
+        temperature=temp,
         max_tokens=max_tokens or CODE_MAX_TOKENS,
         timeout=REQUEST_TIMEOUT,
         max_retries=3,

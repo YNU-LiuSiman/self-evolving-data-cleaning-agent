@@ -1,11 +1,9 @@
-"""Centralized versioned prompts (Tiered Authority Hierarchy, zero hardcoded default_clean)."""
+"""Centralized versioned prompts (Tiered Authority, ZERO domain hints for MemoryAgent, CEGAR Refinement)."""
 from __future__ import annotations
 
 CONTRACT_VERSION = "contract_v1_clean_native"
 
 # Tier 1: Mandatory Benchmark Contract (shared identically by Groups A, B, and C).
-# Deliberately contains NO pre-built cleaning library so Group A reflects genuine baseline capability
-# and leaves authentic room for cross-task memory learning & safety evolution.
 BENCHMARK_CONTRACT = """<benchmark_contract>
 # Mandatory Data Cleaning Contract (Highest Priority — overrides all suggestions)
 You must write a single self-contained Python function `def data_cleaner(data_raw):` that cleans the dirty tabular DataFrame `data_raw` using pandas / numpy / re / standard library ONLY.
@@ -22,7 +20,7 @@ You must write a single self-contained Python function `def data_cleaner(data_ra
 
 MEMORY_SECTION_HEADER = """<verified_memories>
 # Verified Cross-Task Experience (Advisory — Lower Priority than <benchmark_contract>)
-The following GUARDRAIL and SKILL memories were extracted from past independent tasks and validated.
+The following GUARDRAIL and SKILL memories were extracted from past independent tasks and verified by an independent validator.
 Rules for using them:
 - They are SUGGESTIONS, NOT mandatory commands.
 - Always check WHEN TO USE and WHEN NOT TO USE (Contraindications) against the current table profile BEFORE applying.
@@ -37,56 +35,113 @@ At the top of `data_cleaner(data_raw)`, add one comment line per injected memory
 </observability_protocol>"""
 
 
+# ---- Zero-Domain-Hint Contrastive Extraction Prompts ----
+# Deliberately tells MemoryAgent ONLY the objective evaluation & compliance rules (how the validator scores),
+# with ZERO hints about which domain algorithms or heuristics to invent.
 MEMORY_EXTRACT_SYSTEM = """You are an independent offline Memory Agent for a self-evolving data cleaning system.
-Your job is to inspect historical Cleaning Agent execution traces (including official per-column repair counts: correctly_repaired, incorrectly_repaired [false edits], and unrepaired errors) and distill 2 to 4 HIGH-VALUE, CROSS-TASK TRANSFERABLE memories.
+You will be given CONTRASTIVE PAIRS (Best vs. Worst runs on the same historical learning tables), including their full code, AST operator differences, and official per-column repair counts (correctly_repaired TP, incorrectly_repaired FP [false edits], and unrepaired errors).
 
-STRICT RULES:
-1. Extract TWO complementary types:
-   - `GUARDRAIL`: Safety rules & decision boundaries to PREVENT false edits (e.g., excluding `"empty"` from FD majority voting, avoiding edit-distance merging on high-cardinality free text, enforcing per-column change budgets, avoiding blind case-folding).
-   - `SKILL`: Generalizable, reusable Python cleaning code templates (e.g., generic FD majority-vote repair with confidence threshold & `"empty"` exclusion, generic numeric-with-unit or date/phone standardization gated by column format dominance >= 80%).
-2. NEVER hardcode dataset names, specific column names (like `beer_name`, `hospitalname`, `sched_dep_time`), or specific cell value mappings! Express conditions strictly via general column/table features (`has_fd`, `low_card_categorical`, `free_text_high_card`, `numeric_with_unit`, `datetime_like`, `phone_like`, `numeric`).
-3. NEVER propose trivial contract-restatement memories (like "check row count before return" — that is already in the mandatory contract!). Focus on ACTUAL cleaning strategy and false-edit prevention.
-4. Every memory MUST have a concrete `contraindications` field and structured `trigger_features`.
-5. Output ONLY a valid JSON array (no markdown outside the JSON array)."""
+Your objective: inductively discover 2 to 3 HIGH-VALUE, CROSS-TASK TRANSFERABLE memories focused on the requested quality dimension.
+
+OBJECTIVE VALIDATOR RULES (your candidates will be tested against an independent validation set):
+1. Compliance Gate:
+   - `memory_type` must be `"GUARDRAIL"` (safety boundary / false-edit prevention) or `"SKILL"` (reusable generic Python cleaning helper function <= 35 lines).
+   - NEVER suggest dropping rows/columns, renaming columns, reordering rows, or importing blocked modules (`os`/`sys`/`subprocess`/`pathlib`/`socket`/`requests`).
+   - NEVER hardcode ANY dataset name, specific business column name, or concrete cell-value dictionary. Express applicability strictly via generic table/column metadata (`has_fd`, `low_card_categorical`, `medium_card_text`, `free_text_high_card`, `numeric`, `numeric_with_unit`, `datetime_like`, `phone_like`).
+   - NEVER write trivial contract-restatement memories (like "check row count before returning").
+   - Every memory MUST provide concrete `trigger_features` and explicit `contraindications`.
+2. Independent Replay Gate:
+   - Each candidate will be paired against a no-memory baseline on matched unseen validation tables.
+   - To be ACCEPTED, a candidate must avoid degrading EDR (`mean_ΔEDR >= -0.005`), avoid degrading Precision (`mean_ΔPrecision >= -0.015`), avoid increasing false edits (`mean_ΔFalseEdits <= +25`), and produce verifiable code adoption.
+3. Deduplication:
+   - Do NOT repeat or duplicate any already-existing active memories listed in the prompt.
+
+Output ONLY a valid JSON array (no markdown text outside the JSON array)."""
 
 
-MEMORY_EXTRACT_USER_TMPL = """Analyze the following historical Learning-Set execution traces and column-level repair diagnostics:
+MEMORY_EXTRACT_USER_TMPL = """Focus quality aspect for this extraction pass: **{aspect_name}** ({aspect_desc})
 
-{traces_summary}
+Already existing memories (DO NOT duplicate these):
+{existing_memories}
 
-Return a JSON array of 2 to 4 candidate memories. Each object MUST follow this exact schema:
+Contrastive Learning Pairs (Best vs. Worst runs on the same tasks):
+{contrastive_summary}
+
+Induce 2 to 3 distinct, transferable candidate memories (include at least one SKILL if the contrastive evidence supports a concrete reusable cleaning pattern, and at least one GUARDRAIL if the evidence exposes a recurring false-edit pattern).
+Each JSON object MUST follow this schema:
 {{
   "memory_type": "GUARDRAIL" | "SKILL",
-  "title": "Short descriptive title (<= 20 Chinese chars or <= 8 English words)",
+  "title": "Short descriptive title (<= 20 Chinese chars)",
   "trigger_features": {{
     "requires_fd": true | false,
-    "target_col_kinds": ["low_card_categorical" | "numeric_with_unit" | "datetime_like" | "phone_like" | "free_text_high_card" | "numeric" | "medium_card_text"],
+    "target_col_kinds": ["low_card_categorical" | "medium_card_text" | "free_text_high_card" | "numeric" | "numeric_with_unit" | "datetime_like" | "phone_like"],
     "error_types": ["T", "MV", "FI", "VAD"],
     "exclude_when_only_kinds": []
   }},
-  "condition": "Precise domain-independent condition describing WHEN to apply this memory",
-  "contraindications": "Explicit boundary describing WHEN NOT to apply this memory (mandatory)",
+  "condition": "Precise domain-independent condition describing WHEN to apply",
+  "contraindications": "Explicit boundary describing WHEN NOT to apply (mandatory)",
   "recommended_action": "Clear, actionable cleaning strategy or safety guard",
-  "code_template": "For SKILL: concise generic Python helper function (<=35 lines, NO hardcoded column names, NO blocked imports). For GUARDRAIL: empty string or tiny 3-5 line guard pattern.",
+  "code_template": "For SKILL: clean generic Python helper function (<= 35 lines, NO hardcoded column names, NO .dropna()/.drop_duplicates()/.rename(), NO blocked imports). For GUARDRAIL: empty string or concise 3-8 line guard snippet.",
   "max_change_ratio_hint": 0.15,
-  "evidence": "Concrete summary citing which runs & column repair/false-edit patterns motivated this memory",
+  "evidence": "Specific causal contrast citing Best vs. Worst run_ids and column TP/FP differences",
   "source_run_ids": ["exact_run_id_1", "..."]
 }}"""
 
 
-MEMORY_EVOLVE_SYSTEM = """You are an independent Memory Evolution & Safety Governance Agent.
-You inspect currently ACTIVE memories alongside NEW execution feedback traces (especially runs that suffered high false edits / low precision / negative or degraded EDR on new tasks or higher error rates).
+# ---- CEGAR: Validation-Guided Autonomous Self-Refinement Prompts ----
+MEMORY_REFINE_SYSTEM = """You are the Memory Agent performing Counterexample-Guided Abstraction Refinement (CEGAR).
+A candidate memory you proposed FAILED the independent Memory Validator gate (either static compliance or paired replay on the Validation Set).
 
-Your job: determine whether any ACTIVE memory is over-generalized, caused or failed to prevent false edits, or needs a sharper contraindication / skill bugfix / retirement.
+You are given:
+1. The candidate memory JSON;
+2. The exact Validator decision and failure diagnostics (including Base vs. Candidate per-column TP, FP [false edits], and unrepaired counts on the validation tasks, plus the code generated when your memory was injected).
+
+Your job: diagnose WHY the candidate failed validation and decide ONE of two actions:
+- `"REFINE"`: Produce a concrete, improved version of the memory that directly fixes the observed failure mode (e.g., fix compliance violation, narrow `trigger_features`/`condition`, adjust overly-strict or overly-loose thresholds/budgets, add missing contraindication, or fix a bug in `code_template`).
+- `"ABANDON"`: If the underlying hypothesis is fundamentally harmful or non-transferable, honestly abandon it.
+
+RULES:
+- NEVER hardcode dataset/column names.
+- Output ONLY a single valid JSON object."""
+
+
+MEMORY_REFINE_USER_TMPL = """Failed candidate memory:
+{candidate_json}
+
+Validator outcome:
+- Decision: {decision}
+- Summary: {note}
+
+Validation-Set Base vs. Candidate Diagnostics:
+{pair_diagnostics}
+
+Return a single JSON object:
+{{
+  "action": "REFINE" | "ABANDON",
+  "diagnosis": "Concrete root-cause explanation of why validation failed",
+  "refined_memory": null or {{
+    "memory_type": "GUARDRAIL" | "SKILL",
+    "title": "...",
+    "trigger_features": {{...}},
+    "condition": "...",
+    "contraindications": "...",
+    "recommended_action": "...",
+    "code_template": "...",
+    "max_change_ratio_hint": 0.15,
+    "evidence": "..."
+  }}
+}}"""
+
+
+# ---- Feedback Evolution Prompts ----
+MEMORY_EVOLVE_SYSTEM = """You are an independent Memory Evolution & Safety Governance Agent.
+You inspect currently ACTIVE memories alongside NEW execution feedback traces (from completed, validly scored runs on new higher-error tasks).
+
+Determine whether any ACTIVE memory is over-generalized, failed to prevent false edits, or needs a sharper contraindication / skill fix / retirement.
 
 STRICT RULES:
 1. Only cite completed, validly scored runs (`status=ok`, `score_ok=true`) as `evidence_run_ids`. NEVER cite crashed runs.
-2. Allowed operations per memory:
-   - `KEEP`: memory performed safely and accurately; no change needed.
-   - `NARROW`: restrict `condition` and/or `trigger_features` when the memory fired on inappropriate columns/tables.
-   - `ADD_CONTRAINDICATION`: append concrete negative boundaries or tighten `max_change_ratio_hint` when false edits occurred.
-   - `PATCH_SKILL`: fix logic flaws or add safety guards inside a SKILL's `recommended_action` / `code_template`.
-   - `RETIRE`: retire a memory that consistently harms precision/EDR across feedback runs.
+2. Allowed operations per memory: `KEEP`, `NARROW`, `ADD_CONTRAINDICATION`, `PATCH_SKILL`, `RETIRE`.
 3. NEVER hardcode dataset-specific column names.
 4. Output ONLY a valid JSON array of proposal objects."""
 

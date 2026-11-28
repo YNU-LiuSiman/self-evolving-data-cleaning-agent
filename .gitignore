@@ -21,9 +21,10 @@ __pycache__/
 # Upstream large repositories (reproducible via scripts/setup_upstream.py)
 external/
 
-# Heavy per-run CSV/sandbox outputs (summaries, traces metadata & SQLite memory store are tracked selectively)
+# Heavy per-run CSV/sandbox outputs (summaries archived under docs/results/)
 data/runs/
 data/logs/
+data/analysis/
 *.tmp
 *.bak
 

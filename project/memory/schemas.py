@@ -81,6 +81,7 @@ class ValidationResult:
     delta_precision: float | None = None
     delta_false_edits: float | None = None
     application_evidence: str = ""
+    pair_diagnostics: list[dict[str, Any]] = field(default_factory=list)
     ts: str = field(default_factory=utc_now_iso)
 
     def to_dict(self) -> dict[str, Any]:

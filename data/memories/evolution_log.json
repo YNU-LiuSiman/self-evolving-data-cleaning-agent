@@ -1,82 +1,120 @@
 {
   "proposals": [
     {
-      "memory_id": "mem_2c56634f2f",
+      "memory_id": "mem_aa1784cabf",
       "operation": "NARROW",
-      "new_condition": "目标列被识别为 free_text_high_card 或 medium_card_text 时，仅允许写入缺失标记(统一 token)或去除首尾空白；任何对非空内容的词形、大小写、标点、空格、模板/正则重排一律禁止。仅当 has_fd=True 且存在经校验(在样本上命中率≈1.0 且冲突率≈0)的字段依赖或编码字典时，才可对 medium_card_text 逐值修复；禁止从字符串模式、前缀共现、跨列相似度等启发式“推测 FD”，未在数据中声明 has_fd 的表一律按无 FD 处理。缺失标记统一也必须有上限：若某列空值占比超过 50%，跳过该列以免把“空串→占位符”的批量改写计入改动。",
+      "new_condition": "When a table exposes a strictly-validated FD-like key group and a LOW-cardinality categorical target column contains explicit missing sentinel cells; fill only those sentinel cells using the unambiguous (unique) non-missing mode within each key group.",
       "new_trigger_features": {
-        "requires_fd": false,
+        "requires_fd": true,
         "target_col_kinds": [
-          "free_text_high_card",
-          "medium_card_text"
+          "low_card_categorical"
         ],
-        "exclude_when_only_kinds": []
+        "error_types": [
+          "MV",
+          "VAD"
+        ],
+        "exclude_when_only_kinds": [
+          "medium_card_text",
+          "free_text_high_card",
+          "numeric_with_unit",
+          "numeric",
+          "datetime_like"
+        ]
       },
-      "new_contraindications": "低基数类别列在 has_fd=True 且经校验多数投票下可修复；若列只是缺失令牌归一化（如空串转 'empty'）且该列空值占比≤50% 可执行；若存在明确且经校验的编码字典，可仅映射非法码值而非自由文本。以下情形一律视为禁止：(1) 表级 has_fd=False，却因“某列与另一列看起来强相关”而自行推导映射规则（如用 A 列内容重建 B 列）；(2) 对 medium_card_text 做整列 clean/regex 重排而不逐值验证；(3) 对 free_text_high_card 列(如长文本、作者列表、标题)做任何非空值规范化。",
-      "new_recommended_action": "先判定列类别与 has_fd 标志：free_text_high_card 一律不做非空值改写；medium_card_text 只有在 has_fd=True 且有经校验的字典/依赖时才可逐值修复，且必须先算预计改动数，超过 2% 行数即整列跳过；空值令牌写回也按同一预算与空值占比上限控制。禁止在 has_fd=False 时用启发式构造映射。",
-      "new_code_template": "def allow_text_edit(unique_ratio, kind, has_fd=False, fd_validated=False, edit_mask=None, total=None, budget=0.02, null_ratio=0.0):\n    # 高基数自由文本：任何非空改写都不允许\n    if kind == 'free_text_high_card':\n        return False\n    # 缺失令牌归一化：仅当空值占比不高时才允许批量写占位符\n    if kind == 'medium_card_text' and null_ratio > 0.5:\n        return False\n    # medium_card_text 非空改写：必须有真实声明且经校验的 FD/字典\n    if kind == 'medium_card_text':\n        if not (has_fd and fd_validated):\n            return False\n        if edit_mask is None or not total:\n            return False\n        edits = int(edit_mask.fillna(False).sum()) if hasattr(edit_mask, 'fillna') else int(edit_mask.sum())\n        return total > 0 and (edits / total) <= budget\n    return False\n",
+      "new_contraindications": "Do not apply to medium_card_text or otherwise higher-cardinality targets: within-key mode is frequently not unique there and maps sentinel cells to the wrong value. beers_2 produced FP=34 on a single medium_card_text column and tax1k_2 produced FP=22 on a medium_card_text column after adopting this skill on city/state/brewery_name via FD mode fill. Only fill when the per-group non-missing mode is provably unique AND the FD mapping is validated across all group rows; skip tiny, tied, or multi-modal groups and never touch populated cells.",
+      "new_recommended_action": "Group by key columns, keep only groups whose non-missing values collapse to a single unique mode, map that mode back onto sentinel cells only, and leave every populated cell and every ambiguous (tied/multi-modal) group unchanged. Restrict to low-cardinality categorical targets; do not fill medium_card_text.",
+      "new_code_template": null,
       "new_max_change_ratio_hint": 0.02,
-      "reason": "在 flights_2 上该 guardrail 被声明为 ADOPTED，但仍对 medium_card_text 列 src 造成 TP=0 / FP=2295 的整列改写（整轮 FP=2328，EDR=-4.00，Precision=0.026）：代理在 has_fd=False 的表上用“src 与 flight 前缀强相关”的自造规则重建了整列，说明 condition 中“可靠FD/字典约束”缺少 has_fd 与校验的硬门槛，且缺少改动预算。在 rayyan_0.5 上同样被 ADOPTED，free_text_high_card 的 author_list 仍出现 FP=63（该轮 Precision=0.031，EDR=-3.57），说明缺失令牌归一化也需要空值占比上限与预算。beers_2 上表现良好（beer_name FP=0，Precision=0.951），说明只要严格不碰非空自由文本即安全，因此应收窄而非废弃。",
+      "reason": "Adopted skill produced low per-column precision on medium-cardinality text: beers_2 had one medium_card_text column with TP=42 but FP(false_edit)=34, and tax1k_2 had a medium_card_text column with TP=16 FP=false_edit=22, while low_card_categorical and numeric columns stayed clean (soccer1k_2 precision 0.97 with same skill on categorical targets). The failure mode is FD mode fill on higher-cardinality text where the within-group mode is ambiguous, so narrow to low_card_categorical and enforce strict unique-mode/FD validation.",
       "evidence_run_ids": [
-        "evolve_C_flights_2_r1_evolve_fb_20261127_235822_e2ef3e",
-        "evolve_C_rayyan_0.5_r1_evolve_fb_20261127_235822_336c4a",
-        "evolve_C_beers_2_r1_evolve_fb_20261127_235822_6ab54d"
+        "evolve_C_beers_2_r1_evolve_fb_20261128_102718_10b1b0",
+        "evolve_C_tax1k_2_r1_evolve_fb_20261128_102718_5a0e88",
+        "evolve_C_soccer1k_2_r1_evolve_fb_20261128_102718_c15f63"
       ]
     },
     {
-      "memory_id": "mem_daf92da6d7",
+      "memory_id": "mem_c9ce7aef76",
       "operation": "ADD_CONTRAINDICATION",
-      "new_condition": "任何清洗计划提出对目标列中所有非空值统一做正则抽取、大小写转换、单位补全、去分隔符、时间重排版、哨兵值替换（如把统一占位整数/字符串映射为空或其它值）、或低基数类别列的整列取值标准化时，都必须触发本保护；尤其当列内已有大量合规值时。触发判定不再要求“看起来像格式重排”——凡改动集合由列级统一规则（而非逐值证据）生成，均视为全局重写。",
-      "new_trigger_features": {
-        "requires_fd": false,
-        "target_col_kinds": [
-          "numeric_with_unit",
-          "numeric",
-          "medium_card_text",
-          "free_text_high_card",
-          "datetime_like",
-          "low_card_categorical"
-        ],
-        "exclude_when_only_kinds": []
-      },
-      "new_contraindications": "仅当绝大多数非空值均不满足最低合规模式、且清洗目标明确为修复空值/解析失败值时可局部执行；若列是 free_text_high_card 或标识型数值列，即使格式看似可统一也不得整列重写。新增禁止项：(1) 用列级统一规则把哨兵/占位值（例如统一的负整数或 'N/A' 类标记）批量转成缺失标记，除非逐值确认该值不可能为真实取值；(2) 对低基数类别列做整列取值归一/大小写统一/拼写合并，除非有经校验的映射字典且改动比例在预算内；(3) 对 datetime_like 列重排已可解析的时间值——只允许修复确实解析失败的值；(4) 以“该列不在声明列表内”为由跳过本保护——只要计划中存在列级统一编辑就必须评估预算。",
-      "new_recommended_action": "先按列计算“已合规比例”和“拟改动掩码”，只在掩码内且属缺失/不可解析/字典明确判定为非法的单元格执行最小修复；已合规的非空值必须保持原样。预算按列类分档：datetime_like 与 low_card_categorical 改动数不得超过该列行数的 5%，其余列不超过 15%；若某列计划改动超过预算或存在大量非空值被改写，则整列跳过并在日志中记录跳过原因（避免被误报为 SKIPPED）。",
-      "new_code_template": "def within_budget(series, edit_mask, kind=None, budget=None):\n    if budget is None:\n        budget = 0.05 if kind in ('datetime_like', 'low_card_categorical') else 0.15\n    total = len(series)\n    if total <= 0 or edit_mask is None:\n        return False\n    edits = int(edit_mask.fillna(False).sum()) if hasattr(edit_mask, 'fillna') else int(edit_mask.sum())\n    return (edits / total) <= budget\n\n\ndef only_repair_invalid(series, is_valid_mask):\n    # 仅允许编辑“原本不合规/缺失”的值，已合规值必须原样保留\n    return ~is_valid_mask.fillna(False)\n",
-      "new_max_change_ratio_hint": 0.1,
-      "reason": "rayyan_0.5 上该 guardrail 被判定 SKIPPED（理由为“没有全局格式重写”），但同一运行里低基数类别列 article_language FP=121、数值列 article_jissue FP=50 与 article_jvolumn FP=20（合计 FP=254，Precision=0.031，EDR=-3.57），说明哨兵值替换(-1→empty)与类别列整列归一没有被现有 condition 覆盖，导致保护未生效。flights_2 中 4 个 datetime_like 列各产生 7~9 个 FP，说明“只修不可解析值”的约束在 15% 预算下仍会改写已合规时间。beers_2 上（state FP=17，其余列几乎为 0，Precision=0.951）表明该 guardrail 思路正确，只需补全触发边界与分档预算，故采用 ADD_CONTRAINDICATION 而非退役。",
+      "new_condition": null,
+      "new_trigger_features": null,
+      "new_contraindications": "Existing rule plus: do not build alias maps from single-letter or otherwise ambiguous abbreviations that collide across categories (e.g. mapping 'm' to both a gender and a marital-status code, or 's'/'d' style codes) — such keys silently rewrite legitimate values and create false edits even though the map only matches observed strings. Require the alias key to be unambiguous for that specific column's controlled vocabulary, and never share one abbreviation map across semantically distinct columns.",
+      "new_recommended_action": null,
+      "new_code_template": null,
+      "new_max_change_ratio_hint": null,
+      "reason": "Alias-map guard performed excellently on flights_2 (Precision=0.83, FP=8 across datetime/category cols) and soccer1k_2 (FP=3 on position), but tax1k_2 still showed FP=6 on low_card_categorical where single-letter codes ('m','s') were mapped via abbreviation keys; the residual risk is ambiguous short-code collisions in the alias vocabulary, worth an explicit contraindication rather than retirement.",
       "evidence_run_ids": [
-        "evolve_C_rayyan_0.5_r1_evolve_fb_20261127_235822_336c4a",
-        "evolve_C_flights_2_r1_evolve_fb_20261127_235822_e2ef3e",
-        "evolve_C_beers_2_r1_evolve_fb_20261127_235822_6ab54d"
+        "evolve_C_flights_2_r1_evolve_fb_20261128_102718_7b9cdf",
+        "evolve_C_soccer1k_2_r1_evolve_fb_20261128_102718_c15f63",
+        "evolve_C_tax1k_2_r1_evolve_fb_20261128_102718_5a0e88"
+      ]
+    },
+    {
+      "memory_id": "mem_ef7467c8b3",
+      "operation": "KEEP",
+      "new_condition": null,
+      "new_trigger_features": null,
+      "new_contraindications": null,
+      "new_recommended_action": null,
+      "new_code_template": null,
+      "new_max_change_ratio_hint": null,
+      "reason": "Adopted guard kept false edits minimal on flights_2: across four datetime_like columns FP(false_edit) were only 3/2/2/1 while TP=39 overall (Precision=0.83). The low recall (EDR=0.07, large unrepaired counts) reflects the hardened parse-failure-preserve policy doing its job, not a false-edit regression; no evidence justifies loosening or changing it.",
+      "evidence_run_ids": [
+        "evolve_C_flights_2_r1_evolve_fb_20261128_102718_7b9cdf"
+      ]
+    },
+    {
+      "memory_id": "mem_63e99b1f56",
+      "operation": "KEEP",
+      "new_condition": null,
+      "new_trigger_features": null,
+      "new_contraindications": null,
+      "new_recommended_action": null,
+      "new_code_template": null,
+      "new_max_change_ratio_hint": null,
+      "reason": "Only observed in beers_2, where the heterogeneity guard was adopted on numeric/text whitespace and sentinel normalization; the measurable false edits (FP=34) are concentrated in a medium_card_text column attributable to the FD mode-fill skill (mem_aa1784cabf), not to this destructive-extraction guard. No column-level evidence implicates this memory, so it stays as-is.",
+      "evidence_run_ids": [
+        "evolve_C_beers_2_r1_evolve_fb_20261128_102718_10b1b0"
       ]
     }
   ],
   "applied": [
     {
-      "memory_id": "mem_2c56634f2f",
+      "memory_id": "mem_aa1784cabf",
       "operation": "NARROW",
       "result": "applied",
       "old_version": 1,
       "new_version": 2
     },
     {
-      "memory_id": "mem_daf92da6d7",
+      "memory_id": "mem_c9ce7aef76",
       "operation": "ADD_CONTRAINDICATION",
       "result": "applied",
       "old_version": 1,
       "new_version": 2
+    },
+    {
+      "memory_id": "mem_ef7467c8b3",
+      "operation": "KEEP",
+      "result": "kept",
+      "version": 1
+    },
+    {
+      "memory_id": "mem_63e99b1f56",
+      "operation": "KEEP",
+      "result": "kept",
+      "version": 1
     }
   ],
   "stats": {
-    "total_lineages": 8,
+    "total_lineages": 6,
     "total_versions": 10,
-    "active": 2,
-    "candidate": 0,
-    "rejected": 6,
+    "active": 4,
+    "candidate": 1,
+    "rejected": 1,
     "retired": 0,
     "by_type_active": {
-      "GUARDRAIL": 2,
-      "SKILL": 0
+      "GUARDRAIL": 3,
+      "SKILL": 1
     }
   }
 }
