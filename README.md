@@ -20,24 +20,9 @@
 
 ## 系统架构概览
 
-```mermaid
-flowchart LR
-    A[脏表 + Benchmark 契约] --> B[只读特征画像器]
-    B --> C[三阶段混合检索<br/>Feature Hard Gate + BM25 + Cached Embedding]
-    D[(L2 SQLite 版本库<br/>3 GUARDRAIL + 1 SKILL)] --> C
-    C --> E[四层权威隔离注入器]
-    E --> F[Cleaning Agent<br/>受控子进程沙箱]
-    F --> G[UniClean 官方评分器<br/>+ 列级 TP/FP 诊断]
-    F --> H[(L1 JSONL 审计轨迹)]
-    G --> H
-    H --> I[Contrastive Pair Miner<br/>同表 Best vs Worst 对比]
-    I --> J[独立 Memory Agent<br/>零提示分维归纳]
-    J --> K[零信任 Validator<br/>AST 合规 + 特征匹配成对回放]
-    K -- ACCEPT --> L[Append-only Updater<br/>版本演进 / 冻结快照]
-    K -- CONFLICT/REJECT --> M[CEGAR 自主精炼<br/>REFINE / ABANDON]
-    M --> K
-    L --> D
-```
+![系统架构图](docs/figures/system_architecture.png)
+
+> 高清矢量版（可直接导入 PowerPoint 转可编辑形状）：[`docs/figures/system_architecture.svg`](docs/figures/system_architecture.svg) ｜ 4K PNG：[`docs/figures/system_architecture.png`](docs/figures/system_architecture.png)
 
 ---
 

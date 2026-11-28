@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+  <defs>
+    <!-- Subtle card drop shadow -->
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <filter id="shadowSm" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+
+    <!-- Gradients -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <linearGradient id="blueHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="indigoHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="amberHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="tealHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="greenHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="violetHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6D28D9"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="roseHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#BE123C"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+
+    <!-- Arrow markers -->
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#E11D48"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <style>
+    .font-sans { font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", "Noto Sans CJK SC", sans-serif; }
+    .font-mono { font-family: "Cascadia Code", "JetBrains Mono", "Consolas", monospace; }
+    .title { font-size: 30px; font-weight: 800; fill: #0F172A; letter-spacing: 0.5px; }
+    .subtitle { font-size: 14.5px; font-weight: 500; fill: #475569; }
+    .lane-title { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+    .card-title { font-size: 16.5px; font-weight: 700; fill: #FFFFFF; }
+    .card-sub { font-size: 11.5px; font-weight: 600; fill: #E2E8F0; }
+    .body { font-size: 13px; fill: #1E293B; font-weight: 500; }
+    .body-muted { font-size: 12px; fill: #475569; }
+    .body-bold { font-size: 13px; fill: #0F172A; font-weight: 700; }
+    .pill-txt { font-size: 11.5px; font-weight: 700; }
+    .edge-lbl { font-size: 12px; font-weight: 700; }
+    .footer-txt { font-size: 12px; fill: #64748B; font-weight: 500; }
+  </style>
+
+  <!-- Canvas Background -->
+  <rect width="1920" height="1080" fill="url(#bgGrad)"/>
+
+  <!-- ==================== HEADER ==================== -->
+  <rect x="40" y="20" width="6" height="62" rx="3" fill="#2563EB"/>
+  <text x="60" y="50" class="font-sans title">安全可控的跨任务记忆自进化数据清洗 Agent 系统架构</text>
+  <text x="60" y="76" class="font-sans subtitle">Self-Evolving Data Cleaning Agent · 读写分离 · 三阶段混合检索 · 四层权威隔离 · Contrastive + CEGAR 零提示自进化</text>
+
+  <!-- Top-Right Key Badges -->
+  <g transform="translate(1322, 28)">
+    <rect x="0" y="0" width="168" height="36" rx="18" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2" filter="url(#shadowSm)"/>
+    <circle cx="20" cy="18" r="5" fill="#2563EB"/>
+    <text x="34" y="22.5" class="font-sans pill-txt" fill="#1E40AF">严格空库起步 · 零提示</text>
+
+    <rect x="182" y="0" width="180" height="36" rx="18" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.2" filter="url(#shadowSm)"/>
+    <circle cx="202" cy="18" r="5" fill="#059669"/>
+    <text x="216" y="22.5" class="font-sans pill-txt" fill="#065F46">UniClean 官方评分器</text>
+
+    <rect x="376" y="0" width="182" height="36" rx="18" fill="#FEF2F2" stroke="#FDA4AF" stroke-width="1.2" filter="url(#shadowSm)"/>
+    <circle cx="396" cy="18" r="5" fill="#E11D48"/>
+    <text x="410" y="22.5" class="font-sans pill-txt" fill="#9F1239">100% 零测试集泄漏</text>
+  </g>
+
+  <!-- ==================== LANE 1: ONLINE EXECUTION LOOP ==================== -->
+  <rect x="40" y="102" width="1840" height="330" rx="16" fill="#EFF6FF" fill-opacity="0.72" stroke="#93C5FD" stroke-width="1.6"/>
+  <rect x="58" y="114" width="666" height="28" rx="14" fill="#DBEAFE"/>
+  <text x="74" y="133" class="font-sans lane-title" fill="#1E3A8A">① 在线受控执行闭环 · Online Execution Loop（单任务沙箱隔离 · 只读记忆权限 · T=0）</text>
+
+  <!-- Card 1.1: Dirty Table & Profiler -->
+  <g transform="translate(64, 158)" filter="url(#shadow)">
+    <rect width="286" height="252" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+    <path d="M 12 0 H 274 A 12 12 0 0 1 286 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#blueHead)"/>
+    <text x="16" y="25" class="font-sans card-title">脏表输入与只读画像器</text>
+    <text x="16" y="44" class="font-mono card-sub">adapter.py · Read-Only Profiler</text>
+
+    <text x="16" y="80" class="font-sans body-bold">• 原始输入（零真值访问）</text>
+    <text x="26" y="100" class="font-mono body-muted">dirty_index.csv + fd_rule.txt</text>
+    <text x="26" y="118" class="font-sans body-muted">全字符读入 keep_default_na=False</text>
+
+    <text x="16" y="146" class="font-sans body-bold">• 结构特征提取（供硬门控）</text>
+    <text x="26" y="166" class="font-mono body-muted">has_fd · col_kinds · missing_tok</text>
+    <text x="26" y="184" class="font-sans body-muted">区分数值/单位/时间/枚举/自由文本</text>
+
+    <rect x="16" y="206" width="254" height="30" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+    <text x="143" y="226" text-anchor="middle" class="font-sans pill-txt" fill="#1D4ED8">精简画像 ≤ 3400 chars（压降 Token 75%）</text>
+  </g>
+
+  <!-- Card 1.2: Three-Stage Hybrid Retriever -->
+  <g transform="translate(402, 158)" filter="url(#shadow)">
+    <rect width="346" height="252" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+    <path d="M 12 0 H 334 A 12 12 0 0 1 346 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#indigoHead)"/>
+    <text x="16" y="25" class="font-sans card-title">三阶段混合检索漏斗</text>
+    <text x="16" y="44" class="font-mono card-sub">retriever.py · Hybrid Funnel</text>
+
+    <rect x="14" y="66" width="318" height="48" rx="8" fill="#EEF2FF" stroke="#C7D2FE"/>
+    <text x="24" y="85" class="font-sans body-bold" fill="#3730A3">Stage 1 · SQL 结构化特征硬门控</text>
+    <text x="24" y="104" class="font-sans body-muted">仅 ACTIVE；拦截 requires_fd/列类不匹配与已撤回</text>
+
+    <rect x="14" y="122" width="318" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="24" y="140" class="font-sans body-bold">Stage 2 · 四信号混合相关性排序</text>
+    <text x="24" y="158" class="font-mono body-muted" font-size="10.4">0.35·Feat + 0.30·BM25 + 0.15·Emb + 0.20·Trust</text>
+    <text x="24" y="173" class="font-sans body-muted" font-size="11">缓存稠密向量为主 · 离线自动降级 3-gram</text>
+
+    <rect x="14" y="188" width="318" height="48" rx="8" fill="#FEF2F2" stroke="#FECDD3"/>
+    <text x="24" y="207" class="font-sans body-bold" fill="#9F1239">Stage 3 · 禁忌排他 + 预算截断 + 留痕</text>
+    <text x="24" y="226" class="font-sans body-muted">Top-K ≤ 4 · ≤3600 chars · GUARDRAIL 优先保底</text>
+  </g>
+
+  <!-- Card 1.3: Tiered Authority Injector -->
+  <g transform="translate(800, 158)" filter="url(#shadow)">
+    <rect width="322" height="252" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+    <path d="M 12 0 H 310 A 12 12 0 0 1 322 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#blueHead)"/>
+    <text x="16" y="25" class="font-sans card-title">四层权威隔离上下文注入</text>
+    <text x="16" y="44" class="font-mono card-sub">injector.py · Authority Hierarchy</text>
+
+    <rect x="14" y="66" width="294" height="36" rx="6" fill="#DBEAFE" stroke="#60A5FA"/>
+    <text x="24" y="88" class="font-sans body-bold" fill="#1E3A8A">Tier 1 最高 · &lt;benchmark_contract&gt; 契约</text>
+
+    <rect x="14" y="109" width="294" height="36" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="24" y="131" class="font-sans body">Tier 2 事实 · &lt;dirty_table_profile&gt; 画像</text>
+
+    <rect x="14" y="152" width="294" height="40" rx="6" fill="#FEF3C7" stroke="#FBBF24"/>
+    <text x="24" y="170" class="font-sans body-bold" fill="#92400E">Tier 3 建议 · &lt;verified_memories&gt; 卡片</text>
+    <text x="24" y="186" class="font-sans body-muted" font-size="11">显式标明 WHEN TO USE / 禁忌 / 冲突服从 Tier 1</text>
+
+    <rect x="14" y="199" width="294" height="38" rx="6" fill="#ECFDF5" stroke="#6EE7B7"/>
+    <text x="24" y="216" class="font-sans body-bold" fill="#065F46">Tier 4 审计 · # MEM_DECISION 声明</text>
+    <text x="24" y="231" class="font-mono body-muted" font-size="11">ADOPTED(cols=...) / SKIPPED(reason=...)</text>
+  </g>
+
+  <!-- Card 1.4: Cleaning Agent & Sandbox -->
+  <g transform="translate(1174, 158)" filter="url(#shadow)">
+    <rect width="318" height="252" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+    <path d="M 12 0 H 306 A 12 12 0 0 1 318 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#tealHead)"/>
+    <text x="16" y="25" class="font-sans card-title">Cleaning Agent 与受控沙箱</text>
+    <text x="16" y="44" class="font-mono card-sub">cleaning_agent.py · ai-data-science-team</text>
+
+    <text x="16" y="80" class="font-sans body-bold">• 最小补丁框架（+41/-6 行）</text>
+    <text x="26" y="99" class="font-sans body-muted">替换默认毁坏性清洗策略</text>
+    <text x="26" y="117" class="font-sans body-muted">占位符传参彻底免疫 {NULL} 模板崩溃</text>
+
+    <text x="16" y="145" class="font-sans body-bold">• 独立子进程沙箱执行</text>
+    <text x="26" y="164" class="font-sans body-muted">StringIO 隔离 print() · 阻断 os/sys/网络</text>
+    <text x="26" y="182" class="font-sans body-muted">生成原生 pandas · 无人工 default_clean</text>
+
+    <rect x="16" y="204" width="286" height="32" rx="6" fill="#F0FDFA" stroke="#5EEAD4"/>
+    <text x="159" y="224" text-anchor="middle" class="font-sans pill-txt" fill="#0F766E">严格不变式校验 · 无静默兜底（失败实记）</text>
+  </g>
+
+  <!-- Card 1.5: Official Evaluator & Adoption Audit -->
+  <g transform="translate(1544, 158)" filter="url(#shadow)">
+    <rect width="312" height="252" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/>
+    <path d="M 12 0 H 300 A 12 12 0 0 1 312 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#blueHead)"/>
+    <text x="16" y="25" class="font-sans card-title">官方评测与三级采纳审计</text>
+    <text x="16" y="44" class="font-mono card-sub">evaluator.py · evaluate_result.py</text>
+
+    <text x="16" y="80" class="font-sans body-bold">• UniClean 官方评分（副本保护）</text>
+    <text x="26" y="99" class="font-mono body-muted">EDR · Precision · Recall · F1 · R-EDR</text>
+    <text x="26" y="117" class="font-sans body-muted">按列解析 TP / FP(误改) / Unrepaired</text>
+
+    <text x="16" y="145" class="font-sans body-bold">• 三级行为因果验证（Q2）</text>
+    <text x="26" y="164" class="font-sans body-muted">① 显式声明  ② AST 静态算子特征</text>
+    <text x="26" y="182" class="font-sans body-muted">③ 同任务单元格与列级改动分布 Diff</text>
+
+    <rect x="16" y="204" width="280" height="32" rx="6" fill="#EFF6FF" stroke="#93C5FD"/>
+    <text x="156" y="224" text-anchor="middle" class="font-sans pill-txt" fill="#1E40AF">结构合规率 100% · 0 真值泄漏</text>
+  </g>
+
+  <!-- Online Horizontal Arrows -->
+  <line x1="350" y1="284" x2="398" y2="284" stroke="#2563EB" stroke-width="2.6" marker-end="url(#arrowBlue)"/>
+  <line x1="748" y1="284" x2="796" y2="284" stroke="#2563EB" stroke-width="2.6" marker-end="url(#arrowBlue)"/>
+  <line x1="1122" y1="284" x2="1170" y2="284" stroke="#2563EB" stroke-width="2.6" marker-end="url(#arrowBlue)"/>
+  <line x1="1492" y1="284" x2="1540" y2="284" stroke="#2563EB" stroke-width="2.6" marker-end="url(#arrowBlue)"/>
+
+  <!-- ==================== LANE 2: THREE-TIER MEMORY & AUDIT HUB ==================== -->
+  <rect x="40" y="458" width="1840" height="194" rx="16" fill="#FFFBEB" fill-opacity="0.82" stroke="#FCD34D" stroke-width="1.6"/>
+  <rect x="58" y="470" width="474" height="28" rx="14" fill="#FEF3C7"/>
+  <text x="74" y="489" class="font-sans lane-title" fill="#92400E">② 三层异构存储与安全治理枢纽（读写分离 · Append-Only）</text>
+
+  <!-- Card 2.1: L2 SQLite Formal Memory Store -->
+  <g transform="translate(64, 510)" filter="url(#shadow)">
+    <rect width="706" height="126" rx="12" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.4"/>
+    <rect x="0" y="0" width="186" height="126" rx="12" fill="url(#amberHead)"/>
+    <rect x="174" y="0" width="12" height="126" fill="url(#amberHead)"/>
+    <text x="16" y="34" class="font-sans card-title">L2 正式记忆库</text>
+    <text x="16" y="56" class="font-mono card-sub">SQLite (WAL)</text>
+    <text x="16" y="76" class="font-mono card-sub">memory.sqlite</text>
+    <rect x="16" y="90" width="150" height="24" rx="12" fill="#FEF3C7" fill-opacity="0.22" stroke="#FDE68A" stroke-width="0.9"/>
+    <text x="91" y="106" text-anchor="middle" class="font-sans pill-txt" fill="#FFFFFF">语义 + 程序性记忆</text>
+
+    <text x="204" y="28" class="font-sans body-bold">双层载体：GUARDRAIL（安全护栏 ×3）+ SKILL（通用微技能 ×1）</text>
+    <text x="204" y="51" class="font-sans body-muted">• 复合主键 <tspan class="font-mono" fill="#0F172A">(memory_id, version)</tspan> · 旧版置 <tspan class="font-mono" fill="#B45309">SUPERSEDED</tspan> 永不删除</text>
+    <text x="204" y="73" class="font-sans body-muted">• 4 审计表：<tspan class="font-mono" fill="#0F172A">memories · memory_events · validation_logs · retrieval_logs</tspan></text>
+    <text x="204" y="95" class="font-sans body-muted">• 状态机：<tspan class="font-mono" fill="#0F172A">CANDIDATE → ACTIVE / REJECTED / SUPERSEDED / RETIRED</tspan></text>
+    <text x="204" y="116" class="font-sans body-muted">• 静态对照隔离：导出冻结快照 <tspan class="font-mono" fill="#1D4ED8">snapshot_v1.json</tspan> 专供 Group B</text>
+  </g>
+
+  <!-- Card 2.2: L3 Semantic Vector & BM25 Cache -->
+  <g transform="translate(800, 510)" filter="url(#shadow)">
+    <rect width="468" height="126" rx="12" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.4"/>
+    <rect x="0" y="0" width="144" height="126" rx="12" fill="url(#indigoHead)"/>
+    <rect x="132" y="0" width="12" height="126" fill="url(#indigoHead)"/>
+    <text x="14" y="36" class="font-sans card-title">L3 语义索引</text>
+    <text x="14" y="58" class="font-mono card-sub">Embedding</text>
+    <text x="14" y="76" class="font-mono card-sub">+ BM25</text>
+    <rect x="14" y="90" width="116" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.2" stroke="#C7D2FE" stroke-width="0.9"/>
+    <text x="72" y="106" text-anchor="middle" class="font-sans pill-txt" fill="#FFFFFF">可随时重建</text>
+
+    <text x="160" y="30" class="font-sans body-bold">SQLite embedding_cache 持久化缓存</text>
+    <text x="160" y="54" class="font-mono body-muted">text-embedding-3-small (SHA256 键)</text>
+    <text x="160" y="76" class="font-sans body-muted">• 每条记忆仅调 1 次 API（近零延迟开销）</text>
+    <text x="160" y="98" class="font-sans body-muted">• 离线/异常无缝降级为字符 3-gram 余弦</text>
+    <text x="160" y="117" class="font-sans body-muted">• 与 SQLite 同源，杜绝向量库脏读</text>
+  </g>
+
+  <!-- Card 2.3: L1 Immutable JSONL Trace Store -->
+  <g transform="translate(1298, 510)" filter="url(#shadow)">
+    <rect width="558" height="126" rx="12" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.4"/>
+    <rect x="0" y="0" width="154" height="126" rx="12" fill="url(#tealHead)"/>
+    <rect x="142" y="0" width="12" height="126" fill="url(#tealHead)"/>
+    <text x="14" y="36" class="font-sans card-title">L1 轨迹日志</text>
+    <text x="14" y="58" class="font-mono card-sub">Immutable</text>
+    <text x="14" y="76" class="font-mono card-sub">JSONL</text>
+    <rect x="14" y="90" width="124" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.2" stroke="#99F6E4" stroke-width="0.9"/>
+    <text x="76" y="106" text-anchor="middle" class="font-sans pill-txt" fill="#FFFFFF">情景记忆 · 审计</text>
+
+    <text x="170" y="30" class="font-sans body-bold">不可篡改全量运行轨迹（93 次实验完整落盘）</text>
+    <text x="170" y="54" class="font-mono body-muted">data/traces/{learn,validation,test1,evolve,test2}.jsonl</text>
+    <text x="170" y="76" class="font-sans body-muted">• 含 Prompt Hash · 检索得分 · 生成代码与 AST · Token/耗时</text>
+    <text x="170" y="98" class="font-sans body-muted">• 官方评价指标 + 按列 TP/FP/Unrepaired 脱敏诊断</text>
+    <text x="170" y="117" class="font-sans body-muted">• 追加写隔离，严格禁止 Final Test 轨迹回流记忆提炼</text>
+  </g>
+
+  <!-- Vertical Connectors Between Online Lane & Hub -->
+  <!-- L2 SQLite -> Retriever (Read-Only UP) -->
+  <line x1="564" y1="510" x2="564" y2="414" stroke="#D97706" stroke-width="2.6" marker-end="url(#arrowAmber)"/>
+  <rect x="444" y="434" width="110" height="22" rx="11" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+  <text x="499" y="449" text-anchor="middle" class="font-sans edge-lbl" fill="#92400E">只读 Read-Only</text>
+
+  <!-- L3 Cache <-> Retriever (dashed) -->
+  <path d="M 880 510 V 445 H 660 V 414" fill="none" stroke="#6366F1" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowBlue)"/>
+  <rect x="708" y="434" width="134" height="22" rx="11" fill="#EEF2FF" stroke="#818CF8" stroke-width="1"/>
+  <text x="775" y="449" text-anchor="middle" class="font-sans edge-lbl" fill="#3730A3">缓存向量/BM25</text>
+
+  <!-- Evaluator -> L1 JSONL (Append-Only DOWN) -->
+  <line x1="1700" y1="410" x2="1700" y2="506" stroke="#0D9488" stroke-width="2.6" marker-end="url(#arrowGreen)"/>
+  <rect x="1712" y="434" width="130" height="22" rx="11" fill="#CCFBF1" stroke="#14B8A6" stroke-width="1"/>
+  <text x="1777" y="449" text-anchor="middle" class="font-sans edge-lbl" fill="#0F766E">不可变轨迹落盘</text>
+
+  <!-- ==================== LANE 3: OFFLINE SELF-EVOLUTION & CEGAR LOOP ==================== -->
+  <rect x="40" y="678" width="1840" height="352" rx="16" fill="#ECFDF5" fill-opacity="0.78" stroke="#6EE7B7" stroke-width="1.6"/>
+  <rect x="488" y="690" width="760" height="28" rx="14" fill="#D1FAE5"/>
+  <text x="506" y="709" class="font-sans lane-title" fill="#065F46">③ 离线零提示自进化与 CEGAR 精炼闭环 · Offline Self-Evolution Loop（零领域提示 · 零测试集接触）</text>
+
+  <!-- Card 3.4 (Leftmost): Append-Only Memory Updater -->
+  <g transform="translate(64, 734)" filter="url(#shadow)">
+    <rect width="388" height="218" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
+    <path d="M 12 0 H 376 A 12 12 0 0 1 388 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#greenHead)"/>
+    <text x="16" y="25" class="font-sans card-title">Append-Only 版本演化器</text>
+    <text x="16" y="44" class="font-mono card-sub">updater.py · Safe Version Governance</text>
+
+    <text x="16" y="80" class="font-sans body-bold">• 四类受控原子演化操作</text>
+    <text x="26" y="100" class="font-mono body-muted">NARROW · ADD_CONTRAINDICATION</text>
+    <text x="26" y="118" class="font-mono body-muted">PATCH_SKILL · RETIRE · KEEP</text>
+
+    <text x="16" y="146" class="font-sans body-bold">• 防污染与可回滚保障</text>
+    <text x="26" y="166" class="font-sans body-muted">拒绝崩溃/未评分运行作为反例依据</text>
+    <text x="26" y="184" class="font-sans body-muted">新版本写 v+1 行，旧版置 SUPERSEDED 留档</text>
+    <text x="26" y="202" class="font-sans body-muted">同步维护置信度衰减与事件审计表</text>
+  </g>
+
+  <!-- Card 3.3 (Mid-Left): Zero-Trust Memory Validator -->
+  <g transform="translate(514, 734)" filter="url(#shadow)">
+    <rect width="424" height="218" rx="12" fill="#FFFFFF" stroke="#FDA4AF" stroke-width="1.4"/>
+    <path d="M 12 0 H 412 A 12 12 0 0 1 424 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#roseHead)"/>
+    <text x="16" y="25" class="font-sans card-title">零信任验证门禁（三关安全审计）</text>
+    <text x="16" y="44" class="font-mono card-sub">validator.py · Zero-Trust Gate</text>
+
+    <text x="16" y="76" class="font-sans body-bold">• Gate 1 静态 AST 合规与防硬编码</text>
+    <text x="26" y="94" class="font-sans body-muted">禁删行/删列/改名 · 禁数据集列名硬编码 · 必填禁忌</text>
+
+    <text x="16" y="120" class="font-sans body-bold">• Gate 2 L1 证据溯源检验</text>
+    <text x="26" y="138" class="font-sans body-muted">校验 source_run_ids 真实存在且含成功运行</text>
+
+    <text x="16" y="164" class="font-sans body-bold">• Gate 3 特征匹配多任务成对回放</text>
+    <text x="26" y="182" class="font-sans body-muted">共享 A 基线对比：ΔEDR · ΔPrec · 误改增幅硬上限</text>
+    <text x="26" y="201" class="font-mono body-muted" font-size="10.8">输出：ACCEPT / CONFLICT / REJECT / NEED_MORE_EVIDENCE</text>
+  </g>
+
+  <!-- Card 3.2 (Mid-Right): Independent Memory Agent -->
+  <g transform="translate(1000, 734)" filter="url(#shadow)">
+    <rect width="396" height="218" rx="12" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.4"/>
+    <path d="M 12 0 H 384 A 12 12 0 0 1 396 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#violetHead)"/>
+    <text x="16" y="25" class="font-sans card-title">独立离线 Memory Agent</text>
+    <text x="16" y="44" class="font-mono card-sub">memory_agent.py · Zero-Hint Induction</text>
+
+    <text x="16" y="80" class="font-sans body-bold">• 分维无提示自主归纳（零策略剧透）</text>
+    <text x="26" y="99" class="font-sans body-muted">按客观维度 VAD/MV 与 FI/T 分批提炼</text>
+    <text x="26" y="117" class="font-sans body-muted">对齐已有 ACTIVE 列表语义去重互补</text>
+
+    <text x="16" y="145" class="font-sans body-bold">• 双重治理职责（与执行彻底隔离）</text>
+    <text x="26" y="164" class="font-sans body-muted">① 提炼通用 GUARDRAIL 与 SKILL 代码原语</text>
+    <text x="26" y="182" class="font-sans body-muted">② 接收反例反馈或 CEGAR 诊断提出修订</text>
+    <text x="26" y="200" class="font-sans body-muted">（仅见列类统计与代码，永不见单元格答案）</text>
+  </g>
+
+  <!-- Card 3.1 (Rightmost): Contrastive Pair Miner -->
+  <g transform="translate(1458, 734)" filter="url(#shadow)">
+    <rect width="398" height="218" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.3"/>
+    <path d="M 12 0 H 386 A 12 12 0 0 1 398 12 V 54 H 0 V 12 A 12 12 0 0 1 12 0 Z" fill="url(#greenHead)"/>
+    <text x="16" y="25" class="font-sans card-title">Contrastive Pair 成败挖掘器</text>
+    <text x="16" y="44" class="font-mono card-sub">build_contrastive_pairs · ExpeL 范式</text>
+
+    <text x="16" y="80" class="font-sans body-bold">• 5 领域探索性学习（T=0.4，零 rayyan）</text>
+    <text x="26" y="99" class="font-mono body-muted">hospital · flights · beers · tax1k · soccer1k</text>
+
+    <text x="16" y="127" class="font-sans body-bold">• 自动配对同表 Best vs. Worst 轨迹</text>
+    <text x="26" y="146" class="font-sans body-muted">计算 AST 算子布尔差异与完整代码对照</text>
+    <text x="26" y="164" class="font-sans body-muted">按脱敏列类(col_kind)对比 TP/FP 差异</text>
+
+    <rect x="16" y="178" width="366" height="28" rx="6" fill="#ECFDF5" stroke="#6EE7B7"/>
+    <text x="199" y="196" text-anchor="middle" class="font-sans pill-txt" fill="#065F46">隐藏原始列名 · 逼迫模型抽象跨域可迁移规则</text>
+  </g>
+
+  <!-- Offline Right-to-Left Flow Arrows -->
+  <!-- L1 JSONL -> Contrastive Pair Miner (DOWN) -->
+  <line x1="1657" y1="636" x2="1657" y2="730" stroke="#059669" stroke-width="2.6" marker-end="url(#arrowGreen)"/>
+  <rect x="1669" y="655" width="186" height="22" rx="11" fill="#D1FAE5" stroke="#10B981" stroke-width="1"/>
+  <text x="1762" y="670" text-anchor="middle" class="font-sans edge-lbl" fill="#065F46">仅 Learn / Feedback 轨迹</text>
+
+  <!-- Contrastive Miner -> Memory Agent (LEFT) -->
+  <line x1="1458" y1="843" x2="1400" y2="843" stroke="#059669" stroke-width="2.6" marker-end="url(#arrowGreen)"/>
+
+  <!-- Memory Agent -> Validator (LEFT) -->
+  <line x1="1000" y1="843" x2="942" y2="843" stroke="#059669" stroke-width="2.6" marker-end="url(#arrowGreen)"/>
+
+  <!-- Validator -> Updater (LEFT, ACCEPT) -->
+  <line x1="514" y1="843" x2="456" y2="843" stroke="#059669" stroke-width="2.8" marker-end="url(#arrowGreen)"/>
+  <rect x="456" y="814" width="56" height="22" rx="11" fill="#DCFCE7" stroke="#22C55E" stroke-width="1"/>
+  <text x="484" y="829" text-anchor="middle" class="font-mono edge-lbl" fill="#15803D" font-size="11">ACCEPT</text>
+
+  <!-- Updater -> L2 SQLite (UP, Append-Only Write) -->
+  <line x1="258" y1="734" x2="258" y2="640" stroke="#059669" stroke-width="2.8" marker-end="url(#arrowGreen)"/>
+  <rect x="270" y="655" width="166" height="22" rx="11" fill="#D1FAE5" stroke="#10B981" stroke-width="1"/>
+  <text x="353" y="670" text-anchor="middle" class="font-sans edge-lbl" fill="#065F46">Append-Only 写入新版本</text>
+
+  <!-- CEGAR Feedback Loop (Validator bottom -> Memory Agent bottom) -->
+  <path d="M 620 952 V 996 H 1304 V 956" fill="none" stroke="#E11D48" stroke-width="2.4" stroke-dasharray="7,4" marker-end="url(#arrowRose)"/>
+  <rect x="656" y="980" width="612" height="32" rx="16" fill="#FFF1F2" stroke="#FB7185" stroke-width="1.3" filter="url(#shadowSm)"/>
+  <text x="962" y="1000.5" text-anchor="middle" class="font-sans edge-lbl" fill="#9F1239">CEGAR 自主精炼回环：未过门禁 + 验证集列类诊断 → REFINE (v1→v2 重验) / ABANDON</text>
+
+  <!-- ==================== FOOTER ==================== -->
+  <text x="42" y="1062" class="font-sans footer-txt">大数据分析及安全课程研究项目 · GitHub: YNU-LiuSiman/self-evolving-data-cleaning-agent · 93 次受控实验 · 0 结构违规 · 8/8 单元测试通过</text>
+  <g transform="translate(1310, 1048)">
+    <line x1="0" y1="10" x2="28" y2="10" stroke="#2563EB" stroke-width="2.6"/>
+    <text x="34" y="14" class="font-sans footer-txt">在线执行流</text>
+    <line x1="120" y1="10" x2="148" y2="10" stroke="#D97706" stroke-width="2.6"/>
+    <text x="154" y="14" class="font-sans footer-txt">只读记忆召回</text>
+    <line x1="256" y1="10" x2="284" y2="10" stroke="#059669" stroke-width="2.6"/>
+    <text x="290" y="14" class="font-sans footer-txt">离线学习/写入</text>
+    <line x1="398" y1="10" x2="426" y2="10" stroke="#E11D48" stroke-width="2.4" stroke-dasharray="6,3"/>
+    <text x="432" y="14" class="font-sans footer-txt">CEGAR 精炼反馈</text>
+  </g>
+</svg>
