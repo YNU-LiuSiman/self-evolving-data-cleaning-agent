@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 840" width="1600" height="840">
+  <defs>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#B45309"/>
+    </marker>
+    <marker id="arrIndigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#15803D"/>
+    </marker>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrRose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#BE123C"/>
+    </marker>
+  </defs>
+
+  <style>
+    .sans { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", Arial, sans-serif; }
+    .mono { font-family: "Consolas", "JetBrains Mono", "Microsoft YaHei", monospace; }
+    .zone { font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+    .h2 { font-size: 13px; font-weight: 700; fill: #1E293B; }
+    .lbl { font-size: 11.4px; font-weight: 700; fill: #334155; }
+    .sm { font-size: 10.6px; fill: #475569; }
+    .xs { font-size: 9.8px; fill: #475569; }
+    .num { font-size: 11px; font-weight: 700; fill: #FFFFFF; }
+    .pill { font-size: 10px; font-weight: 700; }
+    .cap { font-size: 13px; fill: #334155; }
+  </style>
+
+  <!-- 纯白论文底纸 -->
+  <rect width="1600" height="840" fill="#FFFFFF"/>
+
+  <!-- ==================== 第一层：在线清洗管线 ==================== -->
+  <rect x="20" y="18" width="1560" height="246" rx="8" fill="#F5F9FE" stroke="#7FA8D6" stroke-width="1.4" stroke-dasharray="6,4"/>
+  <rect x="20" y="18" width="36" height="246" rx="6" fill="#1E3A5F"/>
+  <text x="38" y="84" text-anchor="middle" class="sans zone">
+    <tspan x="38" dy="0">在</tspan>
+    <tspan x="38" dy="25">线</tspan>
+    <tspan x="38" dy="25">清</tspan>
+    <tspan x="38" dy="25">洗</tspan>
+    <tspan x="38" dy="25">管</tspan>
+    <tspan x="38" dy="25">线</tspan>
+  </text>
+
+  <!-- 卡片 1：脏数据表与 FD 约束 -->
+  <g transform="translate(74, 38)">
+    <rect x="0" y="0" width="196" height="206" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.3"/>
+    <text x="98" y="23" text-anchor="middle" class="sans h2">脏数据表与 FD 约束</text>
+    <!-- 迷你脏表 -->
+    <g transform="translate(12, 34)">
+      <rect x="0" y="0" width="172" height="22" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>
+      <text x="24" y="15" text-anchor="middle" class="mono xs" font-weight="700">idx</text>
+      <text x="79" y="15" text-anchor="middle" class="mono xs" font-weight="700">city</text>
+      <text x="142" y="15" text-anchor="middle" class="mono xs" font-weight="700">author</text>
+      <!-- Row 1 -->
+      <rect x="0" y="22" width="46" height="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="46" y="22" width="66" height="22" fill="#FEE2E2" stroke="#F87171" stroke-width="0.9"/>
+      <rect x="112" y="22" width="60" height="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <text x="23" y="37" text-anchor="middle" class="mono xs">1</text>
+      <text x="79" y="37" text-anchor="middle" class="mono xs" fill="#B91C1C" font-weight="700">empty</text>
+      <text x="142" y="37" text-anchor="middle" class="mono xs">Lee, J</text>
+      <!-- Row 2 -->
+      <rect x="0" y="44" width="46" height="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="46" y="44" width="66" height="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="112" y="44" width="60" height="22" fill="#FEE2E2" stroke="#F87171" stroke-width="0.9"/>
+      <text x="23" y="59" text-anchor="middle" class="mono xs">2</text>
+      <text x="79" y="59" text-anchor="middle" class="mono xs">Boston</text>
+      <text x="142" y="59" text-anchor="middle" class="mono xs" fill="#B91C1C" font-weight="700">{NULL}</text>
+      <!-- Row 3 -->
+      <rect x="0" y="66" width="46" height="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="46" y="66" width="66" height="22" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9"/>
+      <rect x="112" y="66" width="60" height="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <text x="23" y="81" text-anchor="middle" class="mono xs">3</text>
+      <text x="79" y="81" text-anchor="middle" class="mono xs" fill="#B45309" font-weight="700">Bostn</text>
+      <text x="142" y="81" text-anchor="middle" class="mono xs">Kim, S</text>
+    </g>
+    <!-- 只读画像子框 -->
+    <rect x="12" y="138" width="172" height="54" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+    <text x="98" y="156" text-anchor="middle" class="sans lbl" fill="#1E40AF">只读表特征画像器</text>
+    <text x="98" y="172" text-anchor="middle" class="mono xs">has_fd, col_kinds, null</text>
+    <text x="98" y="186" text-anchor="middle" class="sans xs" fill="#1E3A8A" font-weight="700">零真值（GT）访问泄露</text>
+  </g>
+
+  <!-- 卡片 2：三阶段混合检索器 -->
+  <g transform="translate(314, 38)">
+    <rect x="0" y="0" width="250" height="206" rx="10" fill="#FFFFFF" stroke="#6366F1" stroke-width="1.4"/>
+    <text x="125" y="23" text-anchor="middle" class="sans h2" fill="#3730A3">三阶段混合检索器</text>
+    <!-- 倒梯形漏斗 -->
+    <polygon points="16,38 234,38 216,80 34,80" fill="#E0E7FF" stroke="#6366F1" stroke-width="1"/>
+    <text x="125" y="56" text-anchor="middle" class="sans lbl" fill="#312E81">1. 特征硬门控过滤</text>
+    <text x="125" y="72" text-anchor="middle" class="xs">ACTIVE ∧ requires_fd ∧ 列型</text>
+
+    <polygon points="34,87 216,87 198,133 52,133" fill="#EEF2FF" stroke="#6366F1" stroke-width="1"/>
+    <text x="125" y="106" text-anchor="middle" class="sans lbl" fill="#312E81">2. 混合加权打分</text>
+    <text x="125" y="123" text-anchor="middle" class="mono xs">0.35F+0.30B+0.15E+0.20T</text>
+
+    <polygon points="52,140 198,140 188,188 62,188" fill="#FCE7F3" stroke="#EC4899" stroke-width="1"/>
+    <text x="125" y="160" text-anchor="middle" class="sans lbl" fill="#9D174D">3. 禁忌剔除与截断</text>
+    <text x="125" y="177" text-anchor="middle" class="xs">Top-K ≤ 4 · 上限 3.6k</text>
+  </g>
+
+  <!-- 卡片 3：分层权限上下文注入 -->
+  <g transform="translate(608, 38)">
+    <rect x="0" y="0" width="242" height="206" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.3"/>
+    <text x="121" y="23" text-anchor="middle" class="sans h2">分层权限上下文注入</text>
+    <rect x="14" y="38" width="214" height="33" rx="5" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1"/>
+    <text x="121" y="59" text-anchor="middle" class="sans lbl" fill="#1E3A8A">Tier 1: 强制评测契约（最高）</text>
+
+    <rect x="14" y="78" width="214" height="31" rx="5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+    <text x="121" y="98" text-anchor="middle" class="sans sm">Tier 2: 脏表只读画像摘要</text>
+
+    <rect x="14" y="116" width="214" height="40" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1.1"/>
+    <text x="121" y="133" text-anchor="middle" class="sans lbl" fill="#92400E">Tier 3: 顾问式记忆条目</text>
+    <text x="121" y="149" text-anchor="middle" class="xs">GUARDRAIL + SKILL + 禁忌条件</text>
+
+    <rect x="14" y="163" width="214" height="29" rx="5" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+    <text x="121" y="182" text-anchor="middle" class="mono xs" fill="#166534">Tier 4: # MEM_DECISION 声明</text>
+  </g>
+
+  <!-- 卡片 4：清洗智能体与安全沙箱 -->
+  <g transform="translate(894, 38)">
+    <rect x="0" y="0" width="282" height="206" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4"/>
+    <text x="141" y="23" text-anchor="middle" class="sans h2" fill="#115E59">清洗智能体与安全沙箱</text>
+    <!-- 代码生成子卡 -->
+    <rect x="14" y="38" width="254" height="74" rx="7" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1"/>
+    <text x="24" y="56" class="sans lbl" fill="#0F766E">LLM 代码生成与安全修复 (T=0)</text>
+    <text x="24" y="74" class="mono xs"># MEM_DECISION mem_aa17: ADOPTED</text>
+    <text x="24" y="89" class="mono xs">def data_cleaner(data_raw):</text>
+    <text x="34" y="103" class="mono xs">... # 原生 pandas，禁止静默兜底</text>
+    <!-- 隔离沙箱子卡 -->
+    <rect x="14" y="122" width="254" height="70" rx="7" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/>
+    <text x="24" y="141" class="sans lbl">隔离式子进程执行沙箱</text>
+    <text x="24" y="159" class="sans xs">• 禁用 os/sys/网络 · StringIO 隔离</text>
+    <text x="24" y="177" class="sans xs">• {NULL} 占位符防崩 · 硬结构不变量</text>
+  </g>
+
+  <!-- 卡片 5：清洗输出与官方评测 -->
+  <g transform="translate(1220, 38)">
+    <rect x="0" y="0" width="342" height="206" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.3"/>
+    <text x="171" y="23" text-anchor="middle" class="sans h2">清洗输出与官方评测</text>
+    <!-- 迷你洁净表 -->
+    <g transform="translate(14, 36)">
+      <rect x="0" y="0" width="146" height="20" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>
+      <text x="73" y="14" text-anchor="middle" class="sans xs" font-weight="700">清洗结果表</text>
+      <rect x="0" y="20" width="44" height="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="44" y="20" width="102" height="22" fill="#DCFCE7" stroke="#22C55E" stroke-width="0.9"/>
+      <text x="22" y="35" text-anchor="middle" class="mono xs">1</text>
+      <text x="95" y="35" text-anchor="middle" class="mono xs" fill="#15803D" font-weight="700">Boston ✓</text>
+      <rect x="0" y="42" width="44" height="22" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>
+      <rect x="44" y="42" width="102" height="22" fill="#DCFCE7" stroke="#22C55E" stroke-width="0.9"/>
+      <text x="22" y="57" text-anchor="middle" class="mono xs">2</text>
+      <text x="95" y="57" text-anchor="middle" class="sans xs" fill="#15803D" font-weight="700">无损保留 ✓</text>
+      <rect x="0" y="64" width="146" height="22" fill="#F0FDF4" stroke="#86EFAC" stroke-width="0.8"/>
+      <text x="73" y="79" text-anchor="middle" class="sans xs" fill="#166534" font-weight="700">0 结构破坏（全通过）</text>
+    </g>
+    <!-- 官方评测盒 -->
+    <g transform="translate(170, 36)">
+      <rect x="0" y="0" width="158" height="86" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+      <text x="79" y="19" text-anchor="middle" class="sans lbl" fill="#1E40AF">UniClean 官方评分</text>
+      <text x="12" y="38" class="mono xs">• EDR / Precision</text>
+      <text x="12" y="54" class="mono xs">• Recall / F1</text>
+      <text x="12" y="70" class="sans xs">• 分列 TP / FP 误修</text>
+    </g>
+    <!-- 三层因果采纳审计 -->
+    <rect x="14" y="136" width="314" height="56" rx="6" fill="#FAF5FF" stroke="#C4B5FD" stroke-width="1"/>
+    <text x="171" y="156" text-anchor="middle" class="sans lbl" fill="#6D28D9">三层因果采纳审计（防表面遵循）</text>
+    <text x="171" y="175" text-anchor="middle" class="sans xs">显式声明注释 + AST 算子特征 + 单元格修改分布</text>
+  </g>
+
+  <!-- 第一层编号主流程箭头 -->
+  <line x1="270" y1="141" x2="310" y2="141" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <circle cx="290" cy="123" r="10" fill="#2563EB"/><text x="290" y="127" text-anchor="middle" class="sans num">1</text>
+
+  <line x1="564" y1="141" x2="604" y2="141" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <circle cx="584" cy="123" r="10" fill="#2563EB"/><text x="584" y="127" text-anchor="middle" class="sans num">2</text>
+
+  <line x1="850" y1="141" x2="890" y2="141" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <circle cx="870" cy="123" r="10" fill="#2563EB"/><text x="870" y="127" text-anchor="middle" class="sans num">3</text>
+
+  <line x1="1176" y1="141" x2="1216" y2="141" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <circle cx="1196" cy="123" r="10" fill="#2563EB"/><text x="1196" y="127" text-anchor="middle" class="sans num">4</text>
+
+  <!-- ==================== 第二层：分层存储中枢 ==================== -->
+  <rect x="20" y="312" width="1560" height="164" rx="8" fill="#FFFDF5" stroke="#D99B4E" stroke-width="1.4" stroke-dasharray="6,4"/>
+  <rect x="20" y="312" width="36" height="164" rx="6" fill="#B45309"/>
+  <text x="38" y="345" text-anchor="middle" class="sans zone">
+    <tspan x="38" dy="0">分</tspan>
+    <tspan x="38" dy="21">层</tspan>
+    <tspan x="38" dy="21">存</tspan>
+    <tspan x="38" dy="21">储</tspan>
+    <tspan x="38" dy="21">中</tspan>
+    <tspan x="38" dy="21">枢</tspan>
+  </text>
+
+  <!-- 圆柱 1：L2 SQLite 版本化记忆库 -->
+  <g transform="translate(76, 330)">
+    <path d="M 0 14 V 112 A 102 14 0 0 0 204 112 V 14 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="1.5"/>
+    <ellipse cx="102" cy="14" rx="102" ry="14" fill="#FDE68A" stroke="#B45309" stroke-width="1.5"/>
+    <text x="102" y="51" text-anchor="middle" class="sans h2" fill="#78350F">L2 版本化记忆库</text>
+    <text x="102" y="70" text-anchor="middle" class="mono xs" fill="#92400E">SQLite · PK(id, ver)</text>
+    <text x="102" y="88" text-anchor="middle" class="sans xs" fill="#78350F" font-weight="700">3 条护栏 + 1 条技能</text>
+    <text x="102" y="106" text-anchor="middle" class="sans xs" fill="#92400E">冻结快照 v1（对照 B 组）</text>
+  </g>
+
+  <!-- 迷你 GUARDRAIL 与 SKILL 记忆卡片 -->
+  <g transform="translate(298, 330)">
+    <rect x="0" y="0" width="212" height="60" rx="7" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.2"/>
+    <rect x="9" y="8" width="68" height="16" rx="4" fill="#EA580C"/>
+    <text x="43" y="20" text-anchor="middle" class="sans xs" fill="#FFFFFF" font-weight="700">GUARDRAIL</text>
+    <text x="84" y="20" class="mono xs" fill="#9A3412">v1 → v2</text>
+    <text x="10" y="39" class="sans xs" fill="#1E293B" font-weight="700">禁止破坏性格式提取</text>
+    <text x="10" y="53" class="sans xs">禁忌条件 + 改写预算上限</text>
+
+    <rect x="0" y="68" width="212" height="60" rx="7" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.2"/>
+    <rect x="9" y="76" width="44" height="16" rx="4" fill="#16A34A"/>
+    <text x="31" y="88" text-anchor="middle" class="sans xs" fill="#FFFFFF" font-weight="700">SKILL</text>
+    <text x="60" y="88" class="mono xs" fill="#166534">requires_fd=True</text>
+    <text x="10" y="107" class="mono xs" fill="#1E293B">def fd_mode_fill(df):</text>
+    <text x="10" y="121" class="sans xs">零硬编码列名，跨领域复用</text>
+  </g>
+
+  <!-- 圆柱 2：L3 语义向量缓存 -->
+  <g transform="translate(532, 332)">
+    <path d="M 0 14 V 108 A 110 14 0 0 0 220 108 V 14 Z" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.4"/>
+    <ellipse cx="110" cy="14" rx="110" ry="14" fill="#E0E7FF" stroke="#4F46E5" stroke-width="1.4"/>
+    <text x="110" y="50" text-anchor="middle" class="sans h2" fill="#312E81">L3 语义向量缓存</text>
+    <text x="110" y="69" text-anchor="middle" class="mono xs" fill="#3730A3">text-embedding-3-small</text>
+    <text x="110" y="87" text-anchor="middle" class="xs" fill="#4338CA">SHA256 SQLite + BM25</text>
+    <text x="110" y="104" text-anchor="middle" class="sans xs" fill="#4338CA">离线 3-gram 自动降级</text>
+  </g>
+
+  <!-- 读写隔离与关系表审计卡 -->
+  <g transform="translate(774, 330)">
+    <rect x="0" y="0" width="468" height="128" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2"/>
+    <path d="M 0 8 A 8 8 0 0 1 8 0 H 460 A 8 8 0 0 1 468 8 V 26 H 0 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.1"/>
+    <text x="234" y="17" text-anchor="middle" class="sans lbl" fill="#78350F">严格读写分离与可审计关系表结构</text>
+    <!-- 分隔虚线 -->
+    <line x1="226" y1="34" x2="226" y2="120" stroke="#E2E8F0" stroke-width="1.1" stroke-dasharray="3,2"/>
+    <!-- 左栏：访问隔离与状态机 -->
+    <text x="14" y="45" class="sans xs" fill="#0F172A" font-weight="700">访问权限与生命周期状态机</text>
+    <text x="14" y="64" class="sans xs">• 在线清洗端：<tspan font-weight="700" fill="#1E40AF">严格只读</tspan></text>
+    <text x="14" y="82" class="sans xs">• 离线进化端：<tspan font-weight="700" fill="#15803D">仅追加写入</tspan></text>
+    <text x="14" y="100" class="mono xs" font-size="9.2">CAND → ACTIVE → SUPERSEDED</text>
+    <text x="14" y="115" class="mono xs" font-size="9.2">     ↘ REJECTED / RETIRED</text>
+    <!-- 右栏：SQLite 关系表 -->
+    <text x="240" y="45" class="sans xs" fill="#0F172A" font-weight="700">SQLite 审计数据表</text>
+    <text x="240" y="64" class="mono xs">• memories (版本化记忆行)</text>
+    <text x="240" y="82" class="mono xs">• memory_events (演化谱系)</text>
+    <text x="240" y="100" class="mono xs">• validation_logs (ΔEDR/ΔFP)</text>
+    <text x="240" y="116" class="mono xs">• retrieval_logs (门控与得分)</text>
+  </g>
+
+  <!-- 圆柱 3：L1 不可变情景轨迹日志 -->
+  <g transform="translate(1264, 330)">
+    <path d="M 0 14 V 112 A 148 14 0 0 0 296 112 V 14 Z" fill="#ECFDF5" stroke="#0F766E" stroke-width="1.5"/>
+    <ellipse cx="148" cy="14" rx="148" ry="14" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.5"/>
+    <text x="148" y="51" text-anchor="middle" class="sans h2" fill="#115E59">L1 不可变情景轨迹日志</text>
+    <text x="148" y="70" text-anchor="middle" class="sans xs" fill="#0F766E">JSONL 只追加（93 次完整轨迹）</text>
+    <text x="148" y="88" text-anchor="middle" class="sans xs" fill="#134E4A">代码 · AST · 检索 · 分列 TP/FP</text>
+    <text x="148" y="106" text-anchor="middle" class="sans xs" fill="#991B1B" font-weight="700">最终测试集轨迹严格隔离</text>
+  </g>
+
+  <!-- 通道 1 正交连线（第一层 <-> 第二层） -->
+  <!-- L2 -> 检索器 -->
+  <path d="M 178 330 V 288 H 400 V 248" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arrAmber)"/>
+  <rect x="234" y="277" width="110" height="22" rx="11" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="289" y="292" text-anchor="middle" class="sans pill" fill="#78350F">只读检索查询</text>
+
+  <!-- L3 -> 检索器 -->
+  <path d="M 642 332 V 288 H 468 V 248" fill="none" stroke="#4F46E5" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#arrIndigo)"/>
+  <rect x="492" y="277" width="126" height="22" rx="11" fill="#EEF2FF" stroke="#6366F1" stroke-width="1"/>
+  <text x="555" y="292" text-anchor="middle" class="sans pill" fill="#3730A3">向量缓存 / BM25</text>
+
+  <!-- 评测 -> L1 JSONL -->
+  <line x1="1412" y1="244" x2="1412" y2="326" stroke="#0F766E" stroke-width="2" marker-end="url(#arrTeal)"/>
+  <circle cx="1392" cy="288" r="10" fill="#0F766E"/><text x="1392" y="292" text-anchor="middle" class="sans num">5</text>
+  <rect x="1424" y="277" width="104" height="22" rx="11" fill="#ECFDF5" stroke="#0F766E" stroke-width="1"/>
+  <text x="1476" y="292" text-anchor="middle" class="sans pill" fill="#115E59">追加轨迹日志</text>
+
+  <!-- ==================== 第三层：离线进化校验 ==================== -->
+  <rect x="20" y="524" width="1560" height="262" rx="8" fill="#F3FAF6" stroke="#5EA882" stroke-width="1.4" stroke-dasharray="6,4"/>
+  <rect x="20" y="524" width="36" height="262" rx="6" fill="#15803D"/>
+  <text x="38" y="596" text-anchor="middle" class="sans zone">
+    <tspan x="38" dy="0">离</tspan>
+    <tspan x="38" dy="25">线</tspan>
+    <tspan x="38" dy="25">进</tspan>
+    <tspan x="38" dy="25">化</tspan>
+    <tspan x="38" dy="25">校</tspan>
+    <tspan x="38" dy="25">验</tspan>
+  </text>
+
+  <!-- 卡片 6（右）：对比轨迹对挖掘器 -->
+  <g transform="translate(1212, 544)">
+    <rect x="0" y="0" width="350" height="170" rx="10" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.4"/>
+    <text x="175" y="24" text-anchor="middle" class="sans h2" fill="#166534">对比轨迹对挖掘器（5 领域）</text>
+    <!-- 最优 vs 最差迷你对比卡 -->
+    <rect x="14" y="36" width="154" height="68" rx="6" fill="#DCFCE7" stroke="#4ADE80" stroke-width="1"/>
+    <text x="91" y="54" text-anchor="middle" class="sans lbl" fill="#166534">最优轨迹 ✓</text>
+    <text x="91" y="72" text-anchor="middle" class="mono xs" fill="#15803D">EDR=+0.81 · FP=42</text>
+    <text x="91" y="90" text-anchor="middle" class="sans xs">groupby=T, 空值过滤=T</text>
+
+    <rect x="182" y="36" width="154" height="68" rx="6" fill="#FEE2E2" stroke="#F87171" stroke-width="1"/>
+    <text x="259" y="54" text-anchor="middle" class="sans lbl" fill="#991B1B">最差轨迹 ✗</text>
+    <text x="259" y="72" text-anchor="middle" class="mono xs" fill="#B91C1C">EDR=-3.27 · FP=1938</text>
+    <text x="259" y="90" text-anchor="middle" class="sans xs">盲目正则覆盖导致误修</text>
+
+    <text x="175" y="124" text-anchor="middle" class="sans xs" fill="#334155">对齐 AST 差异 + 匿名化列类型 TP/FP（脱敏原列名）</text>
+    <text x="175" y="142" text-anchor="middle" class="xs" fill="#64748B">探索域 (T=0.4): hospital, flights, beers, tax1k, soccer1k</text>
+    <text x="175" y="159" text-anchor="middle" class="sans xs" fill="#991B1B" font-weight="700">目标测试域（Rayyan）零接触、零人工领域提示</text>
+  </g>
+
+  <!-- 卡片 7（中右）：独立离线记忆智能体 -->
+  <g transform="translate(852, 544)">
+    <rect x="0" y="0" width="310" height="170" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.4"/>
+    <text x="155" y="24" text-anchor="middle" class="sans h2" fill="#5B21B6">独立离线记忆智能体</text>
+    <rect x="14" y="38" width="282" height="52" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1"/>
+    <text x="155" y="57" text-anchor="middle" class="sans lbl" fill="#5B21B6">多视角零提示规律归纳</text>
+    <text x="155" y="75" text-anchor="middle" class="sans xs">双视角 (VAD/MV) &amp; (FI/T) · 相对 ACTIVE 去重</text>
+
+    <rect x="14" y="98" width="282" height="54" rx="6" fill="#FAF5FF" stroke="#DDD6FE" stroke-width="1"/>
+    <text x="155" y="117" text-anchor="middle" class="sans lbl" fill="#6D28D9">反馈驱动的记忆演化提案</text>
+    <text x="155" y="135" text-anchor="middle" class="mono xs">NARROW · CONTRAIND · PATCH · RETIRE</text>
+  </g>
+
+  <!-- 卡片 8（中左）：零信任记忆校验器 -->
+  <g transform="translate(434, 544)">
+    <rect x="0" y="0" width="368" height="170" rx="10" fill="#FFFFFF" stroke="#BE123C" stroke-width="1.6"/>
+    <text x="184" y="24" text-anchor="middle" class="sans h2" fill="#9F1239">零信任记忆校验器（三道门禁）</text>
+    <g transform="translate(14, 38)">
+      <rect x="0" y="0" width="108" height="78" rx="6" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1"/>
+      <text x="54" y="21" text-anchor="middle" class="sans lbl" fill="#9F1239">门禁 1</text>
+      <text x="54" y="42" text-anchor="middle" class="sans xs">静态 AST 安全</text>
+      <text x="54" y="59" text-anchor="middle" class="sans xs">禁硬编码与删列</text>
+
+      <rect x="116" y="0" width="108" height="78" rx="6" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1"/>
+      <text x="170" y="21" text-anchor="middle" class="sans lbl" fill="#9F1239">门禁 2</text>
+      <text x="170" y="42" text-anchor="middle" class="sans xs">L1 轨迹证据</text>
+      <text x="170" y="59" text-anchor="middle" class="sans xs">来源真实性核验</text>
+
+      <rect x="232" y="0" width="108" height="78" rx="6" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1"/>
+      <text x="286" y="21" text-anchor="middle" class="sans lbl" fill="#9F1239">门禁 3</text>
+      <text x="286" y="42" text-anchor="middle" class="sans xs">特征匹配回放</text>
+      <text x="286" y="59" text-anchor="middle" class="mono xs">(A vs A+m)</text>
+    </g>
+    <text x="184" y="137" text-anchor="middle" class="mono xs" fill="#9F1239" font-weight="700">通过: ΔEDR≥-0.005 ∧ ΔPrec≥-0.015 ∧ ΔFP≤+25</text>
+    <text x="184" y="154" text-anchor="middle" class="mono xs" fill="#881337">裁决: ACCEPT | CONFLICT | REJECT | NEED_MORE_EVID</text>
+  </g>
+
+  <!-- 卡片 9（左）：仅追加版本更新器 -->
+  <g transform="translate(74, 544)">
+    <rect x="0" y="0" width="306" height="170" rx="10" fill="#FFFFFF" stroke="#15803D" stroke-width="1.4"/>
+    <text x="153" y="24" text-anchor="middle" class="sans h2" fill="#166534">仅追加版本更新器</text>
+    <!-- 版本链条图元 -->
+    <g transform="translate(16, 44)">
+      <rect x="0" y="0" width="76" height="38" rx="6" fill="#F1F5F9" stroke="#94A3B8" stroke-dasharray="3,2"/>
+      <text x="38" y="17" text-anchor="middle" class="mono xs" font-weight="700">mem v1</text>
+      <text x="38" y="31" text-anchor="middle" class="sans xs" fill="#64748B">已替代</text>
+      <line x1="76" y1="19" x2="102" y2="19" stroke="#15803D" stroke-width="1.8" marker-end="url(#arrGreen)"/>
+      <rect x="106" y="0" width="76" height="38" rx="6" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.3"/>
+      <text x="144" y="17" text-anchor="middle" class="mono xs" fill="#166534" font-weight="700">mem v2</text>
+      <text x="144" y="31" text-anchor="middle" class="sans xs" fill="#15803D" font-weight="700">活跃生效</text>
+      <line x1="182" y1="19" x2="204" y2="19" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+      <rect x="208" y="0" width="66" height="38" rx="6" fill="#FEF2F2" stroke="#F87171"/>
+      <text x="241" y="23" text-anchor="middle" class="sans xs" fill="#991B1B" font-weight="700">退役</text>
+    </g>
+    <text x="153" y="109" text-anchor="middle" class="sans xs">• 永不物理删除历史，保留完整谱系回滚</text>
+    <text x="153" y="128" text-anchor="middle" class="sans xs">• 拒绝将崩溃轨迹误作反例触发错误演化</text>
+    <text x="153" y="147" text-anchor="middle" class="sans xs">• 向 SQLite 追加新版本行与审计事件</text>
+  </g>
+
+  <!-- 通道 2 正交连线（第二层 <-> 第三层） -->
+  <!-- L1 -> 对比挖掘器 -->
+  <line x1="1412" y1="458" x2="1412" y2="540" stroke="#15803D" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <rect x="1424" y="489" width="132" height="22" rx="11" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+  <text x="1490" y="504" text-anchor="middle" class="sans pill" fill="#166534">仅读学习 / 反馈日志</text>
+
+  <!-- 更新器 -> L2 SQLite -->
+  <line x1="178" y1="544" x2="178" y2="462" stroke="#15803D" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <circle cx="158" cy="500" r="10" fill="#15803D"/><text x="158" y="504" text-anchor="middle" class="sans num">8</text>
+  <rect x="190" y="489" width="122" height="22" rx="11" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+  <text x="251" y="504" text-anchor="middle" class="sans pill" fill="#166534">仅追加版本提交</text>
+
+  <!-- 第三层水平流箭头 -->
+  <line x1="1212" y1="629" x2="1166" y2="629" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <circle cx="1189" cy="611" r="10" fill="#15803D"/><text x="1189" y="615" text-anchor="middle" class="sans num">6</text>
+
+  <line x1="852" y1="629" x2="806" y2="629" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <circle cx="829" cy="611" r="10" fill="#7C3AED"/><text x="829" y="615" text-anchor="middle" class="sans num">7</text>
+
+  <line x1="434" y1="629" x2="384" y2="629" stroke="#15803D" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <text x="409" y="619" text-anchor="middle" class="sans xs" fill="#15803D" font-weight="700">通过</text>
+
+  <!-- CEGAR 反例引导自主修正闭环 -->
+  <path d="M 618 714 V 752 H 1007 V 718" fill="none" stroke="#BE123C" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrRose)"/>
+  <rect x="636" y="740" width="352" height="24" rx="12" fill="#FFF1F2" stroke="#FB7185" stroke-width="1.1"/>
+  <text x="812" y="756" text-anchor="middle" class="sans pill" fill="#9F1239">CEGAR 闭环：校验分列诊断反馈 → 自主修正 / 放弃</text>
+
+  <!-- 学术中文图注 -->
+  <text x="800" y="818" text-anchor="middle" class="sans cap"><tspan font-weight="700" fill="#0F172A">图 1：</tspan>面向数据清洗的可验证、零提示自进化记忆智能体系统架构（严格读写分离与三道门禁 CEGAR 治理闭环）。</text>
+</svg>

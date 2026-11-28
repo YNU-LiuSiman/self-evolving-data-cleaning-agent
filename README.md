@@ -22,7 +22,8 @@
 
 ![系统架构图](docs/figures/system_architecture.png)
 
-> 高清矢量版（可直接导入 PowerPoint 转可编辑形状）：[`docs/figures/system_architecture.svg`](docs/figures/system_architecture.svg) ｜ 4K PNG：[`docs/figures/system_architecture.png`](docs/figures/system_architecture.png)
+> **英文顶会版**：矢量 SVG [`docs/figures/system_architecture.svg`](docs/figures/system_architecture.svg) ｜ 高清 PNG [`docs/figures/system_architecture.png`](docs/figures/system_architecture.png)
+> **中文学术版**：矢量 SVG [`docs/figures/system_architecture_zh.svg`](docs/figures/system_architecture_zh.svg) ｜ 高清 PNG [`docs/figures/system_architecture_zh.png`](docs/figures/system_architecture_zh.png)
 
 ---
 
