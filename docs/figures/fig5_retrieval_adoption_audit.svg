@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" width="1600" height="720">
+
+  <style>
+    .sans { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", Arial, sans-serif; }
+    .mono { font-family: "Consolas", "JetBrains Mono", "Microsoft YaHei", monospace; }
+    .title { font-size: 16.5px; font-weight: 700; fill: #0F172A; }
+    .sub { font-size: 12px; fill: #475569; }
+    .panel-t { font-size: 13.5px; font-weight: 700; fill: #1E293B; }
+    .ax-lbl { font-size: 11px; font-weight: 600; fill: #334155; }
+    .tick { font-size: 10.2px; fill: #475569; }
+    .val { font-size: 10px; font-weight: 700; fill: #1E293B; }
+    .note { font-size: 10.2px; fill: #475569; }
+    .pill { font-size: 10px; font-weight: 700; }
+    .cap { font-size: 12.5px; fill: #334155; }
+  </style>
+
+  <rect width="1600" height="720" fill="#FFFFFF"/>
+  <text x="36" y="38" class="sans title">Q2 因果实证：三阶段检索硬门控差异化路由与三层采纳审计统计</text>
+  <text x="36" y="59" class="sans sub">100% 启用 embedding + bm25 + feature 混合检索；通过“显式声明 → AST 代码算子 → 单元格分布”三层核验杜绝表面遵循</text>
+  <line x1="36" y1="70" x2="1564" y2="70" stroke="#E2E8F0" stroke-width="1.2"/>
+  <rect x="36" y="88" width="824" height="560" rx="10" fill="#F5F9FE" stroke="#7FA8D6" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="56" y="118" class="sans panel-t" fill="#1E3A5F">(a) 三阶段混合检索差异化路由矩阵（Stage-1 硬门控实证）</text>
+  <rect x="56" y="140" width="784" height="434" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <rect x="300.2" y="152" width="64" height="16" rx="4" fill="#EA580C"/>
+  <text x="332.2" y="164" text-anchor="middle" class="sans pill" font-size="9" fill="#FFFFFF">GUARDRAIL</text>
+  <text x="332.2" y="184" text-anchor="middle" class="sans ax-lbl" font-size="10.5">异构列禁</text>
+  <text x="332.2" y="199" text-anchor="middle" class="sans tick" font-size="9.5">破坏性抽取</text>
+  <text x="332.2" y="215" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B" font-weight="700">requires_fd=F</text>
+  <rect x="450.8" y="152" width="44" height="16" rx="4" fill="#16A34A"/>
+  <text x="472.8" y="164" text-anchor="middle" class="sans pill" font-size="9" fill="#FFFFFF">SKILL</text>
+  <text x="472.8" y="184" text-anchor="middle" class="sans ax-lbl" font-size="10.5">FD 分组众数</text>
+  <text x="472.8" y="199" text-anchor="middle" class="sans tick" font-size="9.5">仅补缺失</text>
+  <text x="472.8" y="215" text-anchor="middle" class="mono tick" font-size="9" fill="#9F1239" font-weight="700">requires_fd=T</text>
+  <rect x="581.2" y="152" width="64" height="16" rx="4" fill="#EA580C"/>
+  <text x="613.2" y="164" text-anchor="middle" class="sans pill" font-size="9" fill="#FFFFFF">GUARDRAIL</text>
+  <text x="613.2" y="184" text-anchor="middle" class="sans ax-lbl" font-size="10.5">类别别名</text>
+  <text x="613.2" y="199" text-anchor="middle" class="sans tick" font-size="9.5">仅映射已知值</text>
+  <text x="613.2" y="215" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B" font-weight="700">requires_fd=F</text>
+  <rect x="721.8" y="152" width="64" height="16" rx="4" fill="#EA580C"/>
+  <text x="753.8" y="164" text-anchor="middle" class="sans pill" font-size="9" fill="#FFFFFF">GUARDRAIL</text>
+  <text x="753.8" y="184" text-anchor="middle" class="sans ax-lbl" font-size="10.5">解析失败</text>
+  <text x="753.8" y="199" text-anchor="middle" class="sans tick" font-size="9.5">保留原值</text>
+  <text x="753.8" y="215" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B" font-weight="700">requires_fd=F</text>
+  <line x1="70" y1="226" x2="826" y2="226" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="72" y="253" class="mono ax-lbl">flights_2</text>
+  <text x="72" y="269" class="sans tick" font-size="9.5">has_fd=False · 无 FD</text>
+  <text x="250" y="261" text-anchor="end" class="mono tick" font-size="9" fill="#1E3A5F" font-weight="700">P=0.830 · FP=8</text>
+  <rect x="270.0" y="242" width="124.5" height="34" rx="6" fill="#FFE4E6" stroke="#E18B9C" stroke-width="1"/>
+  <text x="332.2" y="263" text-anchor="middle" class="sans pill" fill="#9F1239">✕ Stage-1 拦截</text>
+  <rect x="410.5" y="242" width="124.5" height="34" rx="6" fill="#FFE4E6" stroke="#E18B9C" stroke-width="1"/>
+  <text x="472.8" y="263" text-anchor="middle" class="sans pill" fill="#9F1239">✕ Stage-1 拦截</text>
+  <rect x="551.0" y="242" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="613.2" y="263" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="691.5" y="242" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="753.8" y="263" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <line x1="70" y1="286" x2="826" y2="286" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="72" y="307" class="mono ax-lbl">beers_1.5 / 2</text>
+  <text x="72" y="323" class="sans tick" font-size="9.5">has_fd=True · 异构列</text>
+  <text x="250" y="315" text-anchor="end" class="mono tick" font-size="9" fill="#1E3A5F" font-weight="700">B 组 P=1.000</text>
+  <rect x="270.0" y="296" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="332.2" y="317" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="410.5" y="296" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="472.8" y="317" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="551.0" y="296" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="613.2" y="317" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <rect x="691.5" y="296" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="753.8" y="317" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <line x1="70" y1="340" x2="826" y2="340" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="72" y="361" class="mono ax-lbl">soccer1k_2</text>
+  <text x="72" y="377" class="sans tick" font-size="9.5">has_fd=True · 类别列</text>
+  <text x="250" y="369" text-anchor="end" class="mono tick" font-size="9" fill="#1E3A5F" font-weight="700">P=0.973 · FP=3</text>
+  <rect x="270.0" y="350" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="332.2" y="371" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <rect x="410.5" y="350" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="472.8" y="371" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="551.0" y="350" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="613.2" y="371" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="691.5" y="350" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="753.8" y="371" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <line x1="70" y1="394" x2="826" y2="394" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="72" y="415" class="mono ax-lbl">tax1k_2</text>
+  <text x="72" y="431" class="sans tick" font-size="9.5">has_fd=True · 混合列</text>
+  <text x="250" y="423" text-anchor="end" class="mono tick" font-size="9" fill="#1E3A5F" font-weight="700">EDR +0.550</text>
+  <rect x="270.0" y="404" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="332.2" y="425" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <rect x="410.5" y="404" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="472.8" y="425" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="551.0" y="404" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="613.2" y="425" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="691.5" y="404" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="753.8" y="425" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <line x1="70" y1="448" x2="826" y2="448" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="72" y="469" class="mono ax-lbl">rayyan (B, v1)</text>
+  <text x="72" y="485" class="sans tick" font-size="9.5">has_fd=True · 留出域</text>
+  <text x="250" y="477" text-anchor="end" class="mono tick" font-size="9" fill="#1E3A5F" font-weight="700">v1 冻结快照</text>
+  <rect x="270.0" y="458" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="332.2" y="479" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <rect x="410.5" y="458" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="472.8" y="479" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="551.0" y="458" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="613.2" y="479" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="691.5" y="458" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="753.8" y="479" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <line x1="70" y1="502" x2="826" y2="502" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="72" y="523" class="mono ax-lbl">rayyan (C, v2)</text>
+  <text x="72" y="539" class="sans tick" font-size="9.5">has_fd=True · 演化后</text>
+  <text x="250" y="531" text-anchor="end" class="mono tick" font-size="9" fill="#1E3A5F" font-weight="700">journal ↓99%</text>
+  <rect x="270.0" y="512" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="332.2" y="533" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="410.5" y="512" width="124.5" height="34" rx="6" fill="#DCFCE7" stroke="#5EA882" stroke-width="1"/>
+  <text x="472.8" y="533" text-anchor="middle" class="sans pill" fill="#15803D">✓ 召回并采纳</text>
+  <rect x="551.0" y="512" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="613.2" y="533" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <rect x="691.5" y="512" width="124.5" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="753.8" y="533" text-anchor="middle" class="sans pill" fill="#94A3B8">· 预算截断</text>
+  <rect x="56" y="594" width="784" height="38" rx="6" fill="#FFFFFF" stroke="#7FA8D6" stroke-width="1"/>
+  <text x="70" y="617" class="sans note"><tspan font-weight="700" fill="#1E3A5F">门控实证：</tspan>无 FD 的 <tspan class="mono">flights_2</tspan> 自动拦截 <tspan class="mono">requires_fd=T</tspan> 技能并命中时间解析护栏，防止跨结构误用。</text>
+  <rect x="886" y="88" width="678" height="560" rx="10" fill="#F3FAF6" stroke="#5EA882" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="906" y="118" class="sans panel-t" fill="#15803D">(b) 三层因果采纳核验（evolve + test1 + test2 共 56 次注入）</text>
+  <rect x="906.0" y="140" width="203.3" height="82" rx="8" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.2"/>
+  <text x="1007.7" y="163" text-anchor="middle" class="sans tick" font-weight="700" fill="#3730A3">Level 1 · 记忆注入</text>
+  <text x="1007.7" y="189" text-anchor="middle" class="mono title" font-size="15" fill="#3730A3">56 次</text>
+  <text x="1007.7" y="209" text-anchor="middle" class="sans tick" font-size="9.5">100% 混合检索命中</text>
+  <rect x="1123.3" y="140" width="203.3" height="82" rx="8" fill="#FEF3C7" stroke="#D99B4E" stroke-width="1.2"/>
+  <text x="1225.0" y="163" text-anchor="middle" class="sans tick" font-weight="700" fill="#B45309">Level 2 · 显式声明</text>
+  <text x="1225.0" y="189" text-anchor="middle" class="mono title" font-size="15" fill="#B45309">45 / 56 (80.4%)</text>
+  <text x="1225.0" y="209" text-anchor="middle" class="sans tick" font-size="9.5"># MEM_DECISION 标记</text>
+  <rect x="1340.7" y="140" width="203.3" height="82" rx="8" fill="#DCFCE7" stroke="#5EA882" stroke-width="1.2"/>
+  <text x="1442.3" y="163" text-anchor="middle" class="sans tick" font-weight="700" fill="#15803D">Level 3 · AST 实证</text>
+  <text x="1442.3" y="189" text-anchor="middle" class="mono title" font-size="15" fill="#15803D">39 / 56 (69.6%)</text>
+  <text x="1442.3" y="209" text-anchor="middle" class="sans tick" font-size="9.5">代码算子真实匹配</text>
+  <rect x="906" y="238" width="638" height="336" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="922" y="262" class="sans ax-lbl">逐条活跃记忆：注入次数 vs 显式声明采纳 vs AST 代码实证采纳</text>
+  <rect x="1298" y="251" width="11" height="11" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.9"/>
+  <text x="1313" y="260" class="sans tick" font-size="9.5">注入次数</text>
+  <rect x="1376" y="251" width="11" height="11" rx="2" fill="#FDE68A" stroke="#D97706" stroke-width="0.9"/>
+  <text x="1391" y="260" class="sans tick" font-size="9.5">显式声明</text>
+  <rect x="1454" y="251" width="11" height="11" rx="2" fill="#34D399" stroke="#047857" stroke-width="0.9"/>
+  <text x="1469" y="260" class="sans tick" font-size="9.5">AST 实证</text>
+  <text x="1072" y="308" text-anchor="end" class="sans ax-lbl">异构列禁破坏性抽取</text>
+  <text x="1072" y="324" text-anchor="end" class="mono tick" font-size="9.2">mem_63e99b · GUARDRAIL</text>
+  <rect x="1084" y="296" width="147.3" height="28" rx="5" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+  <rect x="1084" y="296" width="147.3" height="28" rx="5" fill="#FDE68A" stroke="#D97706" stroke-width="1"/>
+  <rect x="1084" y="296" width="147.3" height="28" rx="5" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="1528" y="308" text-anchor="end" class="mono val" fill="#15803D">AST 13/13 (100%)</text>
+  <text x="1528" y="324" text-anchor="end" class="mono tick" font-size="9.2" fill="#64748B">声明 13/13</text>
+  <line x1="922" y1="350" x2="1528" y2="350" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="1072" y="376" text-anchor="end" class="sans ax-lbl">FD分组众数仅补缺失</text>
+  <text x="1072" y="392" text-anchor="end" class="mono tick" font-size="9.2">mem_aa1784 · SKILL</text>
+  <rect x="1084" y="364" width="306.0" height="28" rx="5" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+  <rect x="1084" y="364" width="181.3" height="28" rx="5" fill="#FDE68A" stroke="#D97706" stroke-width="1"/>
+  <rect x="1084" y="364" width="181.3" height="28" rx="5" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="1528" y="376" text-anchor="end" class="mono val" fill="#15803D">AST 16/27 (59%)</text>
+  <text x="1528" y="392" text-anchor="end" class="mono tick" font-size="9.2" fill="#64748B">声明 16/27</text>
+  <line x1="922" y1="418" x2="1528" y2="418" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="1072" y="444" text-anchor="end" class="sans ax-lbl">类别别名仅映射已知值</text>
+  <text x="1072" y="460" text-anchor="end" class="mono tick" font-size="9.2">mem_c9ce7a · GUARDRAIL</text>
+  <rect x="1084" y="432" width="170.0" height="28" rx="5" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+  <rect x="1084" y="432" width="170.0" height="28" rx="5" fill="#FDE68A" stroke="#D97706" stroke-width="1"/>
+  <rect x="1084" y="432" width="102.0" height="28" rx="5" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="1528" y="444" text-anchor="end" class="mono val" fill="#15803D">AST 9/15 (60%)</text>
+  <text x="1528" y="460" text-anchor="end" class="mono tick" font-size="9.2" fill="#64748B">声明 15/15</text>
+  <line x1="922" y1="486" x2="1528" y2="486" stroke="#F1F5F9" stroke-width="1"/>
+  <text x="1072" y="512" text-anchor="end" class="sans ax-lbl">解析失败保留原值</text>
+  <text x="1072" y="528" text-anchor="end" class="mono tick" font-size="9.2">mem_ef7467 · GUARDRAIL</text>
+  <rect x="1084" y="500" width="11.3" height="28" rx="5" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+  <rect x="1084" y="500" width="11.3" height="28" rx="5" fill="#FDE68A" stroke="#D97706" stroke-width="1"/>
+  <rect x="1084" y="500" width="11.3" height="28" rx="5" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="1528" y="512" text-anchor="end" class="mono val" fill="#15803D">AST 1/1 (100%)</text>
+  <text x="1528" y="528" text-anchor="end" class="mono tick" font-size="9.2" fill="#64748B">声明 1/1</text>
+  <rect x="906" y="594" width="638" height="38" rx="6" fill="#FFFFFF" stroke="#5EA882" stroke-width="1"/>
+  <text x="920" y="617" class="sans note"><tspan font-weight="700" fill="#15803D">审计结论：</tspan><tspan class="mono">mem_aa17</tspan> 声明采纳 16 次均 <tspan font-weight="700">100%</tspan> 对应真实 <tspan class="mono">groupby/_mode</tspan> 算子，排除“口头采纳”。</text>
+  <text x="800.0" y="696" text-anchor="middle" class="sans cap"><tspan font-weight="700" fill="#0F172A">图 5：</tspan>三阶段检索硬门控跨领域路由矩阵与三层因果采纳审计结果（数据源自 data/traces/{evolve,test1,test2}.jsonl）。</text>
+</svg>

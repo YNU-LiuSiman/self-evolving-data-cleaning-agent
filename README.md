@@ -18,12 +18,18 @@
 
 ---
 
-## 系统架构概览
+## 系统架构与实验结果图表
 
 ![系统架构图](docs/figures/system_architecture.png)
 
-> **英文顶会版**：矢量 SVG [`docs/figures/system_architecture.svg`](docs/figures/system_architecture.svg) ｜ 高清 PNG [`docs/figures/system_architecture.png`](docs/figures/system_architecture.png)
-> **中文学术版**：矢量 SVG [`docs/figures/system_architecture_zh.svg`](docs/figures/system_architecture_zh.svg) ｜ 高清 PNG [`docs/figures/system_architecture_zh.png`](docs/figures/system_architecture_zh.png)
+> **系统架构图**：英文顶会版 [SVG](docs/figures/system_architecture.svg) / [PNG](docs/figures/system_architecture.png) ｜ 中文学术版 [SVG](docs/figures/system_architecture_zh.svg) / [PNG](docs/figures/system_architecture_zh.png)
+
+| 实验图表（一键复现：`python project/experiments/plot_results.py`） | 展示内容 |
+| :--- | :--- |
+| **图 2 · 受控对比全景**（[SVG](docs/figures/fig2_controlled_comparison.svg) / [PNG](docs/figures/fig2_controlled_comparison.png)） | 多领域高错率 Precision / 正 EDR 与 100% 零 `rayyan` 接触留出集 A/B/C 误改对比 |
+| **图 3 · 门禁校验与 CEGAR 纠偏**（[SVG](docs/figures/fig3_memory_validation_cegar.svg) / [PNG](docs/figures/fig3_memory_validation_cegar.png)） | 4 条 `ACTIVE` 记忆验证净增益（ΔEDR +2.07~+4.53）与 `mem_9162be1bf4` CEGAR 坏例收敛 97.1% |
+| **图 4 · 目标域分列压降与双范式消融**（[SVG](docs/figures/fig4_rayyan_per_column_ablation.svg) / [PNG](docs/figures/fig4_rayyan_per_column_ablation.png)） | `rayyan` 非时间列误改下降 63%–99% 及 v1（在线反馈）vs v2（零接触）互补边界 |
+| **图 5 · 硬门控路由与因果采纳审计**（[SVG](docs/figures/fig5_retrieval_adoption_audit.svg) / [PNG](docs/figures/fig5_retrieval_adoption_audit.png)） | Stage-1 特征硬门控跨领域路由矩阵与 56 次注入三级（声明→AST）采纳核验 |
 
 ---
 
@@ -51,7 +57,8 @@
 │   ├── experiments/
 │   │   ├── runner.py              # 单次隔离运行执行器
 │   │   ├── pipeline.py            # learn / extract(+CEGAR) / test1 / evolve / test2 / status
-│   │   └── analyze.py             # 自动生成 summary / memory_lifecycle / adoption_audit
+│   │   ├── analyze.py             # 自动生成 summary / memory_lifecycle / adoption_audit
+│   │   └── plot_results.py        # 基于真实日志自动生成 4 张 NeurIPS x VLDB 风格实验组图（SVG + PNG）
 │   └── tests/
 │       └── test_system.py         # 8 项离线单元测试（含 {NULL} 防回归、沙箱隔离、Contrastive 校验）
 ├── patches/

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 740" width="1600" height="740">
+
+  <style>
+    .sans { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", Arial, sans-serif; }
+    .mono { font-family: "Consolas", "JetBrains Mono", "Microsoft YaHei", monospace; }
+    .title { font-size: 16.5px; font-weight: 700; fill: #0F172A; }
+    .sub { font-size: 12px; fill: #475569; }
+    .panel-t { font-size: 13.5px; font-weight: 700; fill: #1E293B; }
+    .ax-lbl { font-size: 11px; font-weight: 600; fill: #334155; }
+    .tick { font-size: 10.2px; fill: #475569; }
+    .val { font-size: 10px; font-weight: 700; fill: #1E293B; }
+    .note { font-size: 10.2px; fill: #475569; }
+    .pill { font-size: 10px; font-weight: 700; }
+    .cap { font-size: 12.5px; fill: #334155; }
+  </style>
+
+  <rect width="1600" height="740" fill="#FFFFFF"/>
+  <text x="36" y="38" class="sans title">未见目标域（Rayyan）分列误改压降分析与双范式消融对比</text>
+  <text x="36" y="59" class="sans sub">揭示记忆自进化在跨领域迁移中的真实边界：v2（100% 零接触通用演化）与 v1（目标域轻量反馈闭环）形成机制互补</text>
+  <line x1="36" y1="70" x2="1564" y2="70" stroke="#E2E8F0" stroke-width="1.2"/>
+  <rect x="36" y="88" width="790" height="580" rx="10" fill="#F5F9FE" stroke="#7FA8D6" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="56" y="118" class="sans panel-t" fill="#1E3A5F">(a) v2 零接触演化：Rayyan 非时间列误改大幅下降（test2 6 次均值 ↓）</text>
+  <rect x="426" y="132" width="12" height="12" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="1"/>
+  <text x="443" y="142" class="sans tick">Group A 无记忆</text>
+  <rect x="552" y="132" width="12" height="12" rx="3" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1"/>
+  <text x="569" y="142" class="sans tick">Group B 冻结 v1</text>
+  <rect x="678" y="132" width="12" height="12" rx="3" fill="#34D399" stroke="#047857" stroke-width="1"/>
+  <text x="695" y="142" class="sans tick">Group C 进化 v2</text>
+  <rect x="56" y="152" width="750" height="446" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="234.0" y1="170" x2="234.0" y2="566" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="234.0" y="584" text-anchor="middle" class="mono tick">0</text>
+  <line x1="314.4" y1="170" x2="314.4" y2="566" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="314.4" y="584" text-anchor="middle" class="mono tick">50</text>
+  <line x1="394.8" y1="170" x2="394.8" y2="566" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="394.8" y="584" text-anchor="middle" class="mono tick">100</text>
+  <line x1="475.2" y1="170" x2="475.2" y2="566" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="475.2" y="584" text-anchor="middle" class="mono tick">150</text>
+  <line x1="555.5" y1="170" x2="555.5" y2="566" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="555.5" y="584" text-anchor="middle" class="mono tick">200</text>
+  <line x1="635.9" y1="170" x2="635.9" y2="566" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="635.9" y="584" text-anchor="middle" class="mono tick">250</text>
+  <line x1="234" y1="170" x2="234" y2="566" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="222" y="204" text-anchor="end" class="mono ax-lbl">author_list</text>
+  <text x="222" y="220" text-anchor="end" class="sans tick" font-size="9.5">作者列表（自由文本）</text>
+  <rect x="234" y="182" width="370.0" height="13" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="0.9"/>
+  <text x="610.0" y="192" class="mono tick" font-size="9.5" fill="#475569" font-weight="700">230.2</text>
+  <rect x="234" y="199" width="110.1" height="13" rx="3" fill="#60A5FA" stroke="#1D4ED8" stroke-width="0.9"/>
+  <text x="350.1" y="209" class="mono tick" font-size="9.5" fill="#1D4ED8" font-weight="700">68.5</text>
+  <rect x="234" y="216" width="110.1" height="13" rx="3" fill="#34D399" stroke="#047857" stroke-width="0.9"/>
+  <text x="350.1" y="226" class="mono tick" font-size="9.5" fill="#047857" font-weight="700">68.5</text>
+  <rect x="682" y="196" width="110" height="22" rx="11" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="737" y="211" text-anchor="middle" class="sans pill" fill="#15803D">B/C 较 A ↓70%</text>
+  <text x="222" y="282" text-anchor="end" class="mono ax-lbl">article_pagination</text>
+  <text x="222" y="298" text-anchor="end" class="sans tick" font-size="9.5">页码列（结构化短串）</text>
+  <rect x="234" y="260" width="138.8" height="13" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="0.9"/>
+  <text x="378.8" y="270" class="mono tick" font-size="9.5" fill="#475569" font-weight="700">86.3</text>
+  <rect x="234" y="277" width="316.4" height="13" rx="3" fill="#60A5FA" stroke="#1D4ED8" stroke-width="0.9"/>
+  <text x="556.4" y="287" class="mono tick" font-size="9.5" fill="#1D4ED8" font-weight="700">196.8</text>
+  <rect x="234" y="294" width="118.7" height="13" rx="3" fill="#34D399" stroke="#047857" stroke-width="0.9"/>
+  <text x="358.7" y="304" class="mono tick" font-size="9.5" fill="#047857" font-weight="700">73.8</text>
+  <rect x="682" y="274" width="110" height="22" rx="11" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="737" y="289" text-anchor="middle" class="sans pill" fill="#15803D">C 较 B ↓63%</text>
+  <text x="222" y="360" text-anchor="end" class="mono ax-lbl">journal_issn</text>
+  <text x="222" y="376" text-anchor="end" class="sans tick" font-size="9.5">ISSN（异构编码）</text>
+  <rect x="234" y="338" width="118.7" height="13" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="0.9"/>
+  <text x="358.7" y="348" class="mono tick" font-size="9.5" fill="#475569" font-weight="700">73.8</text>
+  <rect x="234" y="355" width="165.3" height="13" rx="3" fill="#60A5FA" stroke="#1D4ED8" stroke-width="0.9"/>
+  <text x="405.3" y="365" class="mono tick" font-size="9.5" fill="#1D4ED8" font-weight="700">102.8</text>
+  <rect x="234" y="372" width="61.9" height="13" rx="3" fill="#34D399" stroke="#047857" stroke-width="0.9"/>
+  <text x="301.9" y="382" class="mono tick" font-size="9.5" fill="#047857" font-weight="700">38.5</text>
+  <rect x="682" y="352" width="110" height="22" rx="11" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="737" y="367" text-anchor="middle" class="sans pill" fill="#15803D">C 较 B ↓63%</text>
+  <text x="222" y="438" text-anchor="end" class="mono ax-lbl">journal_title</text>
+  <text x="222" y="454" text-anchor="end" class="sans tick" font-size="9.5">期刊名（高基数文本）</text>
+  <rect x="234" y="416" width="2.0" height="13" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="0.9"/>
+  <text x="242.0" y="426" class="mono tick" font-size="9.5" fill="#475569" font-weight="700">0.5</text>
+  <rect x="234" y="433" width="57.1" height="13" rx="3" fill="#60A5FA" stroke="#1D4ED8" stroke-width="0.9"/>
+  <text x="297.1" y="443" class="mono tick" font-size="9.5" fill="#1D4ED8" font-weight="700">35.5</text>
+  <rect x="234" y="450" width="2.0" height="13" rx="3" fill="#34D399" stroke="#047857" stroke-width="0.9"/>
+  <text x="242.0" y="460" class="mono tick" font-size="9.5" fill="#047857" font-weight="700">0.2</text>
+  <rect x="682" y="430" width="110" height="22" rx="11" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="737" y="445" text-anchor="middle" class="sans pill" fill="#15803D">v2 收窄 ↓99%</text>
+  <text x="222" y="516" text-anchor="end" class="mono ax-lbl">journal_abbreviation</text>
+  <text x="222" y="532" text-anchor="end" class="sans tick" font-size="9.5">期刊缩写（类别列）</text>
+  <rect x="234" y="494" width="6.2" height="13" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="0.9"/>
+  <text x="246.2" y="504" class="mono tick" font-size="9.5" fill="#475569" font-weight="700">3.8</text>
+  <rect x="234" y="511" width="0.0" height="13" rx="3" fill="#60A5FA" stroke="#1D4ED8" stroke-width="0.9"/>
+  <text x="240.0" y="521" class="mono tick" font-size="9.5" fill="#1D4ED8" font-weight="700">0.0</text>
+  <rect x="234" y="528" width="0.0" height="13" rx="3" fill="#34D399" stroke="#047857" stroke-width="0.9"/>
+  <text x="240.0" y="538" class="mono tick" font-size="9.5" fill="#047857" font-weight="700">0.0</text>
+  <rect x="682" y="508" width="110" height="22" rx="11" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="737" y="523" text-anchor="middle" class="sans pill" fill="#15803D">B/C 零误改 ↓100%</text>
+  <rect x="56" y="614" width="750" height="38" rx="6" fill="#FFFFFF" stroke="#7FA8D6" stroke-width="1"/>
+  <text x="70" y="637" class="sans note"><tspan font-weight="700" fill="#1E3A5F">精准演化实证：</tspan><tspan class="mono">mem_aa17</tspan> v2 收窄出高基数文本后，<tspan class="mono">journal_title</tspan> 误改较 B 组骤降 <tspan font-weight="700" fill="#15803D">99.4%</tspan>（35.5 → 0.2）。</text>
+  <rect x="852" y="88" width="712" height="580" rx="10" fill="#FFFDF5" stroke="#D99B4E" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="872" y="118" class="sans panel-t" fill="#B45309">(b) 范式消融对比：v1（轻量在线反馈）vs v2（纯零接触迁移）</text>
+  <rect x="872" y="142" width="672" height="260" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="888" y="164" class="sans ax-lbl">未见集平均总误改数（FP ↓）：目标域轻量反馈如何进一步清零长尾缺陷</text>
+  <rect x="1122" y="174" width="10" height="10" rx="2" fill="#94A3B8" stroke="#475569" stroke-width="0.9"/>
+  <text x="1136" y="183" class="sans tick" font-size="9.2">A 无记忆(v1)</text>
+  <rect x="1226" y="174" width="10" height="10" rx="2" fill="#60A5FA" stroke="#1D4ED8" stroke-width="0.9"/>
+  <text x="1240" y="183" class="sans tick" font-size="9.2">B 冻结(v1)</text>
+  <rect x="1330" y="174" width="10" height="10" rx="2" fill="#FCD34D" stroke="#B45309" stroke-width="0.9"/>
+  <text x="1344" y="183" class="sans tick" font-size="9.2">C(v2) 零接触</text>
+  <rect x="1434" y="174" width="10" height="10" rx="2" fill="#34D399" stroke="#047857" stroke-width="0.9"/>
+  <text x="1448" y="183" class="sans tick" font-size="9.2">C(v1) 在线反馈</text>
+  <line x1="926" y1="350.0" x2="1524" y2="350.0" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="918" y="354.0" text-anchor="end" class="mono tick" font-size="9.5">0</text>
+  <line x1="926" y1="301.4" x2="1524" y2="301.4" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="918" y="305.4" text-anchor="end" class="mono tick" font-size="9.5">800</text>
+  <line x1="926" y1="252.7" x2="1524" y2="252.7" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="918" y="256.7" text-anchor="end" class="mono tick" font-size="9.5">1600</text>
+  <line x1="926" y1="204.1" x2="1524" y2="204.1" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="918" y="208.1" text-anchor="end" class="mono tick" font-size="9.5">2400</text>
+  <line x1="926" y1="350" x2="1524" y2="350" stroke="#94A3B8" stroke-width="1.2"/>
+  <rect x="962.5" y="217.5" width="46" height="132.5" rx="4" fill="#94A3B8" stroke="#475569" stroke-width="1.1"/>
+  <text x="985.5" y="212.5" text-anchor="middle" class="mono val" fill="#475569">2179</text>
+  <text x="985.5" y="365" text-anchor="middle" class="mono tick" font-size="9.5">A</text>
+  <rect x="1022.5" y="314.2" width="46" height="35.8" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.1"/>
+  <text x="1045.5" y="309.2" text-anchor="middle" class="mono val" fill="#1D4ED8">588</text>
+  <text x="1045.5" y="365" text-anchor="middle" class="mono tick" font-size="9.5">B</text>
+  <rect x="1082.5" y="265.6" width="46" height="84.4" rx="4" fill="#FCD34D" stroke="#B45309" stroke-width="1.1"/>
+  <text x="1105.5" y="260.6" text-anchor="middle" class="mono val" fill="#B45309">1388</text>
+  <text x="1105.5" y="365" text-anchor="middle" class="mono tick" font-size="9.5">C(v2)</text>
+  <rect x="1142.5" y="336.3" width="46" height="13.7" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="1165.5" y="331.3" text-anchor="middle" class="mono val" fill="#047857">226</text>
+  <text x="1165.5" y="365" text-anchor="middle" class="mono tick" font-size="9.5">C(v1)</text>
+  <text x="1075.5" y="384" text-anchor="middle" class="sans ax-lbl">rayyan_1（1% 错率）</text>
+  <rect x="1261.5" y="264.7" width="46" height="85.3" rx="4" fill="#94A3B8" stroke="#475569" stroke-width="1.1"/>
+  <text x="1284.5" y="259.7" text-anchor="middle" class="mono val" fill="#475569">1404</text>
+  <text x="1284.5" y="365" text-anchor="middle" class="mono tick" font-size="9.5">A</text>
+  <rect x="1321.5" y="311.6" width="46" height="38.4" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.1"/>
+  <text x="1344.5" y="306.6" text-anchor="middle" class="mono val" fill="#1D4ED8">632</text>
+  <text x="1344.5" y="365" text-anchor="middle" class="mono tick" font-size="9.5">B</text>
+  <rect x="1381.5" y="297.7" width="46" height="52.3" rx="4" fill="#FCD34D" stroke="#B45309" stroke-width="1.1"/>
+  <text x="1404.5" y="292.7" text-anchor="middle" class="mono val" fill="#B45309">860</text>
+  <text x="1404.5" y="365" text-anchor="middle" class="mono tick" font-size="9.5">C(v2)</text>
+  <rect x="1441.5" y="332.6" width="46" height="17.4" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="1464.5" y="327.6" text-anchor="middle" class="mono val" fill="#047857">287</text>
+  <text x="1464.5" y="365" text-anchor="middle" class="mono tick" font-size="9.5">C(v1)</text>
+  <text x="1374.5" y="384" text-anchor="middle" class="sans ax-lbl">rayyan_2（2% 错率）</text>
+  <rect x="872" y="420" width="672" height="178" rx="8" fill="#FFFFFF" stroke="#D99B4E" stroke-width="1.2"/>
+  <text x="888" y="444" class="sans ax-lbl" fill="#B45309">关键长尾列剖析：article_jcreated_at（时间列 913 格误改边界）</text>
+  <text x="888" y="478" class="sans tick" font-weight="700" fill="#334155">Group A 基线（无记忆）</text>
+  <rect x="1098" y="466" width="220" height="18" rx="4" fill="#F1F5F9"/>
+  <rect x="1098" y="466" width="200.9" height="18" rx="4" fill="#94A3B8" stroke="#475569" stroke-width="1"/>
+  <text x="1306.9" y="479" class="mono val" fill="#475569">913.0</text>
+  <text x="1530" y="479" text-anchor="end" class="sans tick" font-size="9.5" fill="#64748B">默认重写时间格式导致重灾</text>
+  <text x="888" y="520" class="sans tick" font-weight="700" fill="#334155">v2 Group C（0 接触 · 预算 Top-2）</text>
+  <rect x="1098" y="508" width="220" height="18" rx="4" fill="#F1F5F9"/>
+  <rect x="1098" y="508" width="167.4" height="18" rx="4" fill="#FCD34D" stroke="#B45309" stroke-width="1"/>
+  <text x="1273.4" y="521" class="mono val" fill="#B45309">760.8</text>
+  <text x="1530" y="521" text-anchor="end" class="sans tick" font-size="9.5" fill="#64748B">时间护栏未进 Top-2 截断</text>
+  <text x="888" y="562" class="sans tick" font-weight="700" fill="#334155">v1 Group C（轻量在线反馈演化）</text>
+  <rect x="1098" y="550" width="220" height="18" rx="4" fill="#F1F5F9"/>
+  <text x="1106.0" y="563" class="mono val" fill="#047857">0.0</text>
+  <text x="1530" y="563" text-anchor="end" class="sans tick" font-size="9.5" fill="#64748B">精准清零（913 → 0.0 ↓100%）</text>
+  <rect x="872" y="614" width="672" height="38" rx="6" fill="#FFFFFF" stroke="#D99B4E" stroke-width="1"/>
+  <text x="886" y="637" class="sans note"><tspan font-weight="700" fill="#B45309">互补结论：</tspan>通用跨域记忆守住通用列（误改 <tspan font-weight="700">↓63%–99%</tspan>），叠加目标域轻量反馈可将长尾误改压降 <tspan font-weight="700" fill="#15803D">80%–90%</tspan>。</text>
+  <text x="800.0" y="716" text-anchor="middle" class="sans cap"><tspan font-weight="700" fill="#0F172A">图 4：</tspan>未见目标域（Rayyan）分列误改分析与 v1（在线反馈）/ v2（零接触迁移）双范式消融对比。</text>
+</svg>

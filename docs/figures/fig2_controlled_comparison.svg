@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" width="1600" height="760">
+
+  <style>
+    .sans { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", Arial, sans-serif; }
+    .mono { font-family: "Consolas", "JetBrains Mono", "Microsoft YaHei", monospace; }
+    .title { font-size: 16.5px; font-weight: 700; fill: #0F172A; }
+    .sub { font-size: 12px; fill: #475569; }
+    .panel-t { font-size: 13.5px; font-weight: 700; fill: #1E293B; }
+    .ax-lbl { font-size: 11px; font-weight: 600; fill: #334155; }
+    .tick { font-size: 10.2px; fill: #475569; }
+    .val { font-size: 10px; font-weight: 700; fill: #1E293B; }
+    .note { font-size: 10.2px; fill: #475569; }
+    .pill { font-size: 10px; font-weight: 700; }
+    .cap { font-size: 12.5px; fill: #334155; }
+  </style>
+
+  <rect width="1600" height="760" fill="#FFFFFF"/>
+  <text x="36" y="38" class="sans title">实验效果全景对比：多领域高错率泛化与零接触留出域（Rayyan）受控评测</text>
+  <text x="36" y="59" class="sans sub">基于 UniClean 官方评测器（93 次受控运行，0 结构破坏）；对比 Group A（无记忆）、Group B（冻结快照 v1）、Group C（自进化 v2）</text>
+  <line x1="36" y1="70" x2="1564" y2="70" stroke="#E2E8F0" stroke-width="1.2"/>
+  <rect x="36" y="88" width="742" height="600" rx="10" fill="#F5F9FE" stroke="#7FA8D6" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="56" y="118" class="sans panel-t" fill="#1E3A5F">(a) 多领域高错率任务表现（Precision 与正 EDR 双指标）</text>
+  <rect x="491" y="105" width="13" height="13" rx="3" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1"/>
+  <text x="510" y="116" class="sans tick">Precision（精确率 ↑）</text>
+  <rect x="639" y="105" width="13" height="13" rx="3" fill="#34D399" stroke="#047857" stroke-width="1"/>
+  <text x="658" y="116" class="sans tick">EDR（净削减率 ↑）</text>
+  <rect x="104" y="152" width="646" height="404" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="104" y1="556.0" x2="750" y2="556.0" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="94" y="560.0" text-anchor="end" class="mono tick">0.0</text>
+  <line x1="104" y1="483.9" x2="750" y2="483.9" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="94" y="487.9" text-anchor="end" class="mono tick">0.2</text>
+  <line x1="104" y1="411.7" x2="750" y2="411.7" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="94" y="415.7" text-anchor="end" class="mono tick">0.4</text>
+  <line x1="104" y1="339.6" x2="750" y2="339.6" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="94" y="343.6" text-anchor="end" class="mono tick">0.6</text>
+  <line x1="104" y1="267.4" x2="750" y2="267.4" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="94" y="271.4" text-anchor="end" class="mono tick">0.8</text>
+  <line x1="104" y1="195.3" x2="750" y2="195.3" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="94" y="199.3" text-anchor="end" class="mono tick">1.0</text>
+  <line x1="104" y1="556" x2="750" y2="556" stroke="#94A3B8" stroke-width="1.3"/>
+  <rect x="130.6" y="195.3" width="34" height="360.7" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.1"/>
+  <text x="147.6" y="189.3" text-anchor="middle" class="mono val" fill="#1D4ED8">1.000</text>
+  <rect x="172.6" y="467.9" width="34" height="88.1" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="189.6" y="461.9" text-anchor="middle" class="mono val" fill="#047857">+0.244</text>
+  <text x="168.6" y="576" text-anchor="middle" class="mono ax-lbl">beers_1.5</text>
+  <text x="168.6" y="592" text-anchor="middle" class="sans tick">(Group B, v1)</text>
+  <rect x="113.6" y="602" width="110" height="20" rx="10" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="168.6" y="616" text-anchor="middle" class="sans pill" fill="#15803D">FP=0 · 零误改</text>
+  <rect x="259.8" y="204.9" width="34" height="351.1" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.1"/>
+  <text x="276.8" y="198.9" text-anchor="middle" class="mono val" fill="#1D4ED8">0.973</text>
+  <rect x="301.8" y="439.6" width="34" height="116.4" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="318.8" y="433.6" text-anchor="middle" class="mono val" fill="#047857">+0.323</text>
+  <text x="297.8" y="576" text-anchor="middle" class="mono ax-lbl">soccer1k_2</text>
+  <text x="297.8" y="592" text-anchor="middle" class="sans tick">(Group C)</text>
+  <rect x="242.8" y="602" width="110" height="20" rx="10" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="297.8" y="616" text-anchor="middle" class="sans pill" fill="#15803D">FP=3 · 高精确</text>
+  <rect x="389.0" y="229.7" width="34" height="326.3" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.1"/>
+  <text x="406.0" y="223.7" text-anchor="middle" class="mono val" fill="#1D4ED8">0.905</text>
+  <rect x="431.0" y="357.6" width="34" height="198.4" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="448.0" y="351.6" text-anchor="middle" class="mono val" fill="#047857">+0.550</text>
+  <text x="427.0" y="576" text-anchor="middle" class="mono ax-lbl">tax1k_2</text>
+  <text x="427.0" y="592" text-anchor="middle" class="sans tick">(Group C)</text>
+  <rect x="372.0" y="602" width="110" height="20" rx="10" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="427.0" y="616" text-anchor="middle" class="sans pill" fill="#15803D">FP=29 · 高收益</text>
+  <rect x="518.2" y="256.7" width="34" height="299.3" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.1"/>
+  <text x="535.2" y="250.7" text-anchor="middle" class="mono val" fill="#1D4ED8">0.830</text>
+  <rect x="560.2" y="530.8" width="34" height="25.2" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="577.2" y="524.8" text-anchor="middle" class="mono val" fill="#047857">+0.070</text>
+  <text x="556.2" y="576" text-anchor="middle" class="mono ax-lbl">flights_2</text>
+  <text x="556.2" y="592" text-anchor="middle" class="sans tick">(Group C, 无FD)</text>
+  <rect x="501.2" y="602" width="110" height="20" rx="10" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="556.2" y="616" text-anchor="middle" class="sans pill" fill="#15803D">FP=8 · 硬门控</text>
+  <rect x="647.4" y="272.1" width="34" height="283.9" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.1"/>
+  <text x="664.4" y="266.1" text-anchor="middle" class="mono val" fill="#1D4ED8">0.787</text>
+  <rect x="689.4" y="465.1" width="34" height="90.9" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.1"/>
+  <text x="706.4" y="459.1" text-anchor="middle" class="mono val" fill="#047857">+0.252</text>
+  <text x="685.4" y="576" text-anchor="middle" class="mono ax-lbl">beers_2</text>
+  <text x="685.4" y="592" text-anchor="middle" class="sans tick">(Group C)</text>
+  <rect x="630.4" y="602" width="110" height="20" rx="10" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="685.4" y="616" text-anchor="middle" class="sans pill" fill="#15803D">FP=36 · 稳定正收益</text>
+  <rect x="56" y="634" width="702" height="38" rx="6" fill="#FFFFFF" stroke="#7FA8D6" stroke-width="1"/>
+  <text x="70" y="657" class="sans note"><tspan font-weight="700" fill="#1E3A5F">核心结论：</tspan>跨 4 个非 Rayyan 领域高错率任务均取得 <tspan font-weight="700" fill="#15803D">正 EDR (+0.070 ~ +0.550)</tspan> 与高精确率（<tspan font-weight="700">0.787 ~ 1.000</tspan>），零结构破坏。</text>
+  <rect x="804" y="88" width="760" height="600" rx="10" fill="#F3FAF6" stroke="#5EA882" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="824" y="118" class="sans panel-t" fill="#15803D">(b) 100% 零 Rayyan 接触留出集：平均误改数（FP ↓ 越低越好）</text>
+  <rect x="1168" y="132" width="12" height="12" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="1"/>
+  <text x="1185" y="142" class="sans tick">Group A 无记忆</text>
+  <rect x="1296" y="132" width="12" height="12" rx="3" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1"/>
+  <text x="1313" y="142" class="sans tick">Group B 冻结 v1</text>
+  <rect x="1424" y="132" width="12" height="12" rx="3" fill="#34D399" stroke="#047857" stroke-width="1"/>
+  <text x="1441" y="142" class="sans tick">Group C 进化 v2</text>
+  <rect x="872" y="152" width="664" height="404" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="872" y1="556.0" x2="1536" y2="556.0" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="862" y="560.0" text-anchor="end" class="mono tick">0</text>
+  <line x1="872" y1="466.2" x2="1536" y2="466.2" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="862" y="470.2" text-anchor="end" class="mono tick">400</text>
+  <line x1="872" y1="376.4" x2="1536" y2="376.4" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="862" y="380.4" text-anchor="end" class="mono tick">800</text>
+  <line x1="872" y1="286.7" x2="1536" y2="286.7" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="862" y="290.7" text-anchor="end" class="mono tick">1200</text>
+  <line x1="872" y1="196.9" x2="1536" y2="196.9" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="862" y="200.9" text-anchor="end" class="mono tick">1600</text>
+  <line x1="872" y1="556" x2="1536" y2="556" stroke="#94A3B8" stroke-width="1.3"/>
+  <rect x="909.7" y="261.0" width="42" height="295.0" rx="4" fill="#94A3B8" stroke="#475569" stroke-width="1.2"/>
+  <text x="930.7" y="243.0" text-anchor="middle" class="mono val" fill="#475569">1314</text>
+  <text x="930.7" y="255.0" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -0.90</text>
+  <rect x="961.7" y="240.8" width="42" height="315.2" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.2"/>
+  <text x="982.7" y="222.8" text-anchor="middle" class="mono val" fill="#1D4ED8">1404</text>
+  <text x="982.7" y="234.8" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -0.87</text>
+  <rect x="1013.7" y="335.8" width="42" height="220.2" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.2"/>
+  <text x="1034.7" y="317.8" text-anchor="middle" class="mono val" fill="#047857">981</text>
+  <text x="1034.7" y="329.8" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -0.73</text>
+  <text x="982.7" y="576" text-anchor="middle" class="mono ax-lbl">rayyan_orig</text>
+  <text x="982.7" y="592" text-anchor="middle" class="sans tick">(原始留出集)</text>
+  <rect x="889.7" y="602" width="186" height="20" rx="10" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="982.7" y="616" text-anchor="middle" class="sans pill" fill="#15803D">C 组 FP ↓25% · 方差压缩 25×</text>
+  <rect x="1131.0" y="232.0" width="42" height="324.0" rx="4" fill="#94A3B8" stroke="#475569" stroke-width="1.2"/>
+  <text x="1152.0" y="214.0" text-anchor="middle" class="mono val" fill="#475569">1444</text>
+  <text x="1152.0" y="226.0" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -14.02</text>
+  <rect x="1183.0" y="293.4" width="42" height="262.6" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.2"/>
+  <text x="1204.0" y="275.4" text-anchor="middle" class="mono val" fill="#1D4ED8">1170</text>
+  <text x="1204.0" y="287.4" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -11.43</text>
+  <rect x="1235.0" y="244.5" width="42" height="311.5" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.2"/>
+  <text x="1256.0" y="226.5" text-anchor="middle" class="mono val" fill="#047857">1388</text>
+  <text x="1256.0" y="238.5" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -13.58</text>
+  <text x="1204.0" y="576" text-anchor="middle" class="mono ax-lbl">rayyan_1</text>
+  <text x="1204.0" y="592" text-anchor="middle" class="sans tick">(1% 错率 · 演化后)</text>
+  <rect x="1111.0" y="602" width="186" height="20" rx="10" fill="#FEF3C7" stroke="#D99B4E" stroke-width="0.9"/>
+  <text x="1204.0" y="616" text-anchor="middle" class="sans pill" fill="#B45309">B/C 均低于 A · 受限于未见时间列</text>
+  <rect x="1352.3" y="276.8" width="42" height="279.2" rx="4" fill="#94A3B8" stroke="#475569" stroke-width="1.2"/>
+  <text x="1373.3" y="258.8" text-anchor="middle" class="mono val" fill="#475569">1244</text>
+  <text x="1373.3" y="270.8" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -7.60</text>
+  <rect x="1404.3" y="215.7" width="42" height="340.3" rx="4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.2"/>
+  <text x="1425.3" y="197.7" text-anchor="middle" class="mono val" fill="#1D4ED8">1516</text>
+  <text x="1425.3" y="209.7" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -9.29</text>
+  <rect x="1456.3" y="362.9" width="42" height="193.1" rx="4" fill="#34D399" stroke="#047857" stroke-width="1.2"/>
+  <text x="1477.3" y="344.9" text-anchor="middle" class="mono val" fill="#047857">860</text>
+  <text x="1477.3" y="356.9" text-anchor="middle" class="mono tick" font-size="9" fill="#64748B">EDR -5.26</text>
+  <text x="1425.3" y="576" text-anchor="middle" class="mono ax-lbl">rayyan_2</text>
+  <text x="1425.3" y="592" text-anchor="middle" class="sans tick">(2% 错率 · 演化后)</text>
+  <rect x="1332.3" y="602" width="186" height="20" rx="10" fill="#DCFCE7" stroke="#5EA882" stroke-width="0.9"/>
+  <text x="1425.3" y="616" text-anchor="middle" class="sans pill" fill="#15803D">C 组全面最优：FP ↓31%~43%</text>
+  <rect x="824" y="634" width="720" height="38" rx="6" fill="#FFFFFF" stroke="#5EA882" stroke-width="1"/>
+  <text x="838" y="657" class="sans note"><tspan font-weight="700" fill="#15803D">盲测洞察：</tspan>即使全程 0 次接触 Rayyan，C 组在 <tspan font-weight="700">rayyan_2</tspan> 上将 EDR 提升至 <tspan font-weight="700" fill="#15803D">-5.26</tspan>（优于 A -7.60 与 B -9.29），误改降 <tspan font-weight="700">31%–43%</tspan>。</text>
+  <text x="800.0" y="736" text-anchor="middle" class="sans cap"><tspan font-weight="700" fill="#0F172A">图 2：</tspan>多领域高错率泛化表现与零接触目标域（Rayyan）A/B/C 受控实验对比（所有数值来自 UniClean 官方评分）。</text>
+</svg>
