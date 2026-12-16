@@ -76,8 +76,27 @@ def make_llm(
     temperature: float | None = None,
     streaming: bool = False,
 ) -> Any:
-    """Create a configured ChatOpenAI instance (supports streaming with usage telemetry)."""
+    """Create a configured ChatOpenAI instance preserving reasoning_content streams."""
     from langchain_openai import ChatOpenAI
+
+    class _ReasoningChatOpenAI(ChatOpenAI):
+        """Preserve provider delta.reasoning_content / delta.reasoning on streamed chunks."""
+
+        def _convert_chunk_to_generation_chunk(
+            self,
+            chunk: dict,
+            default_chunk_class: type,
+            base_generation_info: dict | None,
+        ) -> Any:
+            gen = super()._convert_chunk_to_generation_chunk(chunk, default_chunk_class, base_generation_info)
+            if gen is not None and isinstance(chunk, dict):
+                choices = chunk.get("choices") or (chunk.get("chunk") or {}).get("choices") or []
+                if choices and isinstance(choices[0], dict):
+                    delta = choices[0].get("delta") or {}
+                    rc = delta.get("reasoning_content") or delta.get("reasoning")
+                    if rc:
+                        gen.message.additional_kwargs["reasoning_content"] = rc
+            return gen
 
     eff = REASONING_EFFORT if reasoning_effort is None else reasoning_effort
     temp = TEMPERATURE if temperature is None else float(temperature)
@@ -89,7 +108,7 @@ def make_llm(
     if streaming:
         extra["stream_usage"] = True
 
-    return ChatOpenAI(
+    return _ReasoningChatOpenAI(
         model=MODEL,
         api_key=get_api_key(),
         base_url=BASE_URL,

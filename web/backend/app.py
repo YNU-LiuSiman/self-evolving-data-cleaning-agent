@@ -345,4 +345,11 @@ if FIGURES_DIR.exists():
 
 FRONTEND_DIST = ROOT / "web" / "frontend" / "dist"
 if FRONTEND_DIST.exists():
+    @app.get("/")
+    def serve_index():
+        return FileResponse(
+            str(FRONTEND_DIST / "index.html"),
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
+
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
