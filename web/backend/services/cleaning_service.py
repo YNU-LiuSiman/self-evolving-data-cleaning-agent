@@ -235,7 +235,7 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
 
 
 def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
-    """LangChain/LangGraph callback forwarding real reasoning tokens, code tokens & node phases via SSE."""
+    """LangChain/LangGraph callback forwarding real reasoning tokens, per-pass code tokens & node phases via SSE."""
     from langchain_core.callbacks import BaseCallbackHandler
 
     class _LiveStreamCallback(BaseCallbackHandler):
@@ -251,23 +251,36 @@ def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
             self._last_flush = time.time()
             self._seen_nodes: set[str] = set()
             self._llm_calls = 0
+            self.reasoning_chunks: list[str] = []
+            self.pass_code_chunks: dict[int, list[str]] = {}
+
+        def get_reasoning_text(self) -> str:
+            return "".join(self.reasoning_chunks)
+
+        def get_code_passes(self) -> list[dict[str, Any]]:
+            return [{"pass": p, "code": "".join(ch).strip()} for p, ch in sorted(self.pass_code_chunks.items())]
 
         def _flush(self, force: bool = False) -> None:
             now = time.time()
             if not force and (now - self._last_flush) < 0.04 and len(self._r_buf) < 8 and len(self._c_buf) < 8:
                 return
             if self._r_buf:
-                event_q.put(("reasoning_chunk", {"chunk": "".join(self._r_buf)}))
+                txt = "".join(self._r_buf)
+                self.reasoning_chunks.append(txt)
+                event_q.put(("reasoning_chunk", {"chunk": txt, "pass": max(1, self._llm_calls)}))
                 self._r_buf.clear()
             if self._c_buf:
-                event_q.put(("code_chunk", {"chunk": "".join(self._c_buf)}))
+                txt = "".join(self._c_buf)
+                pno = max(1, self._llm_calls)
+                self.pass_code_chunks.setdefault(pno, []).append(txt)
+                event_q.put(("code_chunk", {"chunk": txt, "pass": pno}))
                 self._c_buf.clear()
             self._last_flush = now
 
         def on_chain_start(self, serialized: dict[str, Any], inputs: dict[str, Any], **kwargs: Any) -> None:
             meta = kwargs.get("metadata") or {}
             node = meta.get("langgraph_node") or ""
-            if not node or node in self._seen_nodes and node != "fix_data_cleaner_code":
+            if not node or (node in self._seen_nodes and node != "fix_data_cleaner_code"):
                 return
             self._seen_nodes.add(node)
             labels = {
@@ -284,10 +297,12 @@ def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
                 event_q.put(("thinking", {"step": 99, "text": "脚本生成完毕，已送入隔离式子进程沙箱执行并核验结构不变量..."}))
 
         def on_llm_start(self, serialized: dict[str, Any], prompts: list[str], **kwargs: Any) -> None:
+            self._flush(force=True)
             self._llm_calls += 1
+            self.pass_code_chunks.setdefault(self._llm_calls, [])
+            event_q.put(("code_pass", {"pass": self._llm_calls}))
             if self._llm_calls > 1:
-                event_q.put(("reasoning_chunk", {"chunk": f"\n\n--- [第 {self._llm_calls} 次推理 / 沙箱错误自动修复] ---\n"}))
-                event_q.put(("code_chunk", {"chunk": f"\n\n# --- [第 {self._llm_calls} 次脚本生成 / 自动修复] ---\n"}))
+                event_q.put(("reasoning_chunk", {"chunk": f"\n\n---\n### 第 {self._llm_calls} 次推演（沙箱异常自动修复）\n\n", "pass": self._llm_calls}))
             self.llm_start_t = time.time()
             self.first_token_t = 0.0
             self.token_count = 0
@@ -297,7 +312,7 @@ def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
             event_q.put((
                 "terminal",
                 {
-                    "line": f"[{utc_now_iso()}] STREAM_REQ → {config.BASE_URL} (model={config.MODEL})",
+                    "line": f"[{utc_now_iso()}] STREAM_REQ pass=#{self._llm_calls} → {config.BASE_URL} (model={config.MODEL})",
                     "level": "info",
                 },
             ))
@@ -388,9 +403,17 @@ def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
                 "terminal",
                 {
                     "line": f"[{utc_now_iso()}] STREAM_DONE total_chunks={self.token_count} (think={self.reason_tokens}, code={self.code_tokens}) elapsed={dt:.2f}s",
-                    "level": "success",
+                    "level": "success" if self.code_tokens > 0 else "warn",
                 },
             ))
+            if self.reason_tokens > 0 and self.code_tokens == 0:
+                event_q.put((
+                    "terminal",
+                    {
+                        "line": f"[{utc_now_iso()}] WARN 模型本次仅输出了思维链 ({self.reason_tokens} chunks) 未生成正文代码；建议重跑或切换至编程直出模型 (如 deepseek-v3.2 / qwen3-coder)。",
+                        "level": "warn",
+                    },
+                ))
 
         def on_llm_error(self, error: BaseException, **kwargs: Any) -> None:
             self._flush(force=True)
@@ -456,6 +479,15 @@ def stream_live_clean(
             retriever = MemoryRetriever(store, use_embeddings=config.USE_EMBEDDINGS)
             ret = retriever.retrieve(feats, run_id=run_id, log_to_store=True)
             selected_mems = ret.selected
+            active_map = {(m.memory_id, m.version): m for m in all_active}
+            hydrated_filtered = []
+            for f_item in ret.filtered_out:
+                mobj = active_map.get((f_item.get("memory_id"), f_item.get("version")))
+                hydrated_filtered.append({
+                    **f_item,
+                    "title": mobj.title if mobj else f_item.get("memory_id"),
+                    "type": mobj.memory_type if mobj else "MEMORY",
+                })
             retrieval_dict = {
                 "mode": ret.mode,
                 "pool_size": len(all_active),
@@ -471,7 +503,7 @@ def stream_live_clean(
                     for m in ret.selected
                 ],
                 "candidates_scored": ret.candidates_scored,
-                "filtered_out": ret.filtered_out,
+                "filtered_out": hydrated_filtered,
             }
         yield _sse("retrieval", retrieval_dict)
 
@@ -528,46 +560,98 @@ def stream_live_clean(
         th = threading.Thread(target=_worker, daemon=True)
         th.start()
 
+        t_stream_start = time.time()
+        saved_to_history = False
+
+        def _persist_partial_or_final(status_val: str, err_msg: str | None = None) -> None:
+            nonlocal saved_to_history
+            if saved_to_history:
+                return
+            saved_to_history = True
+            stream_cb._flush(force=True)
+            passes = stream_cb.get_code_passes()
+            fallback_code = passes[-1]["code"] if passes else ""
+            append_web_run({
+                "run_id": run_id,
+                "source": "web_live",
+                "ts": ts_start,
+                "task_id": dataset_id,
+                "dataset": task.dataset,
+                "group": "C" if use_memory else "A",
+                "status": status_val,
+                "elapsed_s": round(time.time() - t_stream_start, 2),
+                "tokens": {},
+                "model": config.MODEL,
+                "table_features": feats,
+                "fd_rules": fd_text,
+                "retrieval": retrieval_dict,
+                "reasoning_text": stream_cb.get_reasoning_text(),
+                "code_passes": passes,
+                "code": fallback_code,
+                "ast_features": {},
+                "memory_adoption": {},
+                "invariants": {},
+                "error": err_msg,
+                "diff": {"total_changed": 0, "by_column": {}, "cell_diffs": [], "changed_row_indices": []},
+                "protected_cols": [],
+                "metrics": None,
+                "column_diagnostics": None,
+                "rows_before_preview": df.head(40).to_dict(orient="records"),
+                "rows_after_preview": [],
+                "columns": list(df.columns),
+                "cleaned_csv_path": None,
+            })
+
         kind, payload = "err", "Worker terminated unexpectedly"
         idle_s = 0
-        while True:
-            try:
-                ev_name, ev_data = event_q.get(timeout=1.0)
-                idle_s = 0
-                if ev_name == "__done__":
-                    kind, payload = ev_data
-                    break
-                yield _sse(ev_name, ev_data)
-            except queue.Empty:
-                if not th.is_alive():
-                    while not event_q.empty():
-                        ev_name, ev_data = event_q.get_nowait()
-                        if ev_name == "__done__":
-                            kind, payload = ev_data
-                        else:
-                            yield _sse(ev_name, ev_data)
-                    break
-                idle_s += 1
-                if idle_s % 10 == 0:
-                    yield _sse(
-                        "terminal",
-                        {
-                            "line": f"[{utc_now_iso()}] ... waiting for upstream response / sandbox ({idle_s}s quiet)",
-                            "level": "muted",
-                        },
-                    )
+        try:
+            while True:
+                try:
+                    ev_name, ev_data = event_q.get(timeout=1.0)
+                    idle_s = 0
+                    if ev_name == "__done__":
+                        kind, payload = ev_data
+                        break
+                    yield _sse(ev_name, ev_data)
+                except queue.Empty:
+                    if not th.is_alive():
+                        while not event_q.empty():
+                            ev_name, ev_data = event_q.get_nowait()
+                            if ev_name == "__done__":
+                                kind, payload = ev_data
+                            else:
+                                yield _sse(ev_name, ev_data)
+                        break
+                    idle_s += 1
+                    if idle_s % 10 == 0:
+                        yield _sse(
+                            "terminal",
+                            {
+                                "line": f"[{utc_now_iso()}] ... waiting for upstream response / sandbox ({idle_s}s quiet)",
+                                "level": "muted",
+                            },
+                        )
+        except GeneratorExit:
+            _persist_partial_or_final("stopped", "用户手动中止或页面断连")
+            raise
 
         th.join(timeout=2.0)
         if kind == "err":
+            _persist_partial_or_final("error", str(payload))
             yield _sse("terminal", {"line": f"[ERROR] {payload}", "level": "error"})
             yield _sse("error", {"message": payload})
             return
 
         rec: dict[str, Any] = payload
         code = rec.get("code") or ""
-        # Snap the Code Workbench cleanly to the final AST-extracted executable Python script
+        passes = stream_cb.get_code_passes()
+        # Snap the latest Code Pass cleanly to the final AST-extracted executable Python script
         if code:
-            yield _sse("code_replace", {"code": code})
+            if passes:
+                passes[-1]["code"] = code
+            else:
+                passes = [{"pass": 1, "code": code}]
+            yield _sse("code_replace", {"code": code, "pass": passes[-1]["pass"]})
 
         # Terminal execution summary
         inv = rec.get("invariants") or {}
@@ -650,6 +734,8 @@ def stream_live_clean(
             "table_features": feats,
             "fd_rules": fd_text,
             "retrieval": retrieval_dict,
+            "reasoning_text": stream_cb.get_reasoning_text(),
+            "code_passes": passes,
             "code": code,
             "ast_features": rec.get("ast_features"),
             "memory_adoption": adoption,
@@ -665,6 +751,7 @@ def stream_live_clean(
             "cleaned_csv_path": cleaned_csv_path,
         }
         append_web_run(final_record)
+        saved_to_history = True
 
         yield _sse("diff", {
             "diff": diff_detail,
@@ -696,6 +783,7 @@ def list_history(limit: int = 80) -> dict[str, Any]:
                 "task_id": r.get("task_id", ""),
                 "group": r.get("group", "C"),
                 "status": r.get("status", "ok"),
+                "model": r.get("model", config.MODEL),
                 "changed_cells": (r.get("diff") or {}).get("total_changed", 0),
                 "edr": m.get("edr"),
                 "precision": m.get("accuracy"),

@@ -85,6 +85,8 @@ export interface RetrievalPayload {
   filtered_out: Array<{
     memory_id: string;
     version: number;
+    title?: string;
+    type?: string;
     reason: string;
   }>;
 }
@@ -111,6 +113,8 @@ export interface RunSnapshot {
   table_features: TableFeatures;
   fd_rules?: string;
   retrieval: RetrievalPayload;
+  reasoning_text?: string;
+  code_passes?: Array<{ pass: number; code: string }>;
   code: string;
   ast_features?: { ops?: Record<string, boolean>; imports?: string[] };
   memory_adoption?: Record<
@@ -170,6 +174,7 @@ export interface HistorySummary {
   false_edits: number | null;
   memories: string[];
   elapsed_s: number;
+  model?: string;
 }
 
 export interface MemoryItem {

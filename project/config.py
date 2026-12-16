@@ -25,7 +25,7 @@ TEMPERATURE = float(os.environ.get("MEMAGENT_TEMPERATURE", "0"))
 # Mild exploration temperature used ONLY during Learning stage (Validation/Feedback/Test stay strictly at 0.0)
 LEARN_TEMPERATURE = float(os.environ.get("MEMAGENT_LEARN_TEMPERATURE", "0.4"))
 REASONING_EFFORT = os.environ.get("MEMAGENT_REASONING_EFFORT", "low")
-CODE_MAX_TOKENS = int(os.environ.get("MEMAGENT_CODE_MAX_TOKENS", "10000"))
+CODE_MAX_TOKENS = int(os.environ.get("MEMAGENT_CODE_MAX_TOKENS", "16384"))
 MEMORY_MAX_TOKENS = int(os.environ.get("MEMAGENT_MEMORY_MAX_TOKENS", "12000"))
 REQUEST_TIMEOUT = int(os.environ.get("MEMAGENT_REQUEST_TIMEOUT", "180"))
 USE_EMBEDDINGS = os.environ.get("MEMAGENT_USE_EMBEDDINGS", "1") != "0"

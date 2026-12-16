@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   Code2,
+  Copy,
   Download,
   Filter,
   Heart,
@@ -12,9 +14,11 @@ import {
   Pause,
   Play,
   RefreshCw,
+  RotateCcw,
   Send,
   Shield,
   Sparkles,
+  Square,
   Terminal,
   X,
   XCircle,
@@ -46,6 +50,14 @@ const PREF_CHIPS = [
   '数值型字符串去掉多余尾零并保留 2 位小数',
   '缺失字段不盲目猜测，保持标准 empty 标记',
 ];
+
+function explainFilterReason(raw: string): string {
+  if (!raw) return '未满足检索准入条件';
+  if (raw.includes('requires_fd=True')) return `硬门控拦截：该记忆依赖函数依赖规则 (FD)，但当前表无 FD 规则（${raw}）`;
+  if (raw.includes('absent in table')) return `硬门控拦截：该记忆要求的目标列类型不在当前表中（${raw}）`;
+  if (raw.includes('min_score')) return `混合得分低于准入阈值，未进入上下文（${raw}）`;
+  return raw;
+}
 
 export const PlanetRoom: React.FC<Props> = ({
   planet,
@@ -79,6 +91,9 @@ export const PlanetRoom: React.FC<Props> = ({
   const [rawReasoning, setRawReasoning] = useState<boolean>(false);
   const [liveStage, setLiveStage] = useState<string>('IDLE');
   const [codeText, setCodeText] = useState<string>('');
+  const [codePasses, setCodePasses] = useState<Array<{ pass: number; code: string }>>([]);
+  const [activePass, setActivePass] = useState<number>(1);
+  const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [termLines, setTermLines] = useState<Array<{ line: string; level: string }>>([]);
   const [rowsAfter, setRowsAfter] = useState<Array<Record<string, string>>>([]);
   const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
@@ -172,9 +187,19 @@ export const PlanetRoom: React.FC<Props> = ({
     else setRetrieval(null);
     if (replayStep >= 3) {
       setCodeText(snapshot.code || '');
-      setThoughts([`[历史重放] ${snapshot.task_id} · Group ${snapshot.group} · 注入 ${(snapshot.retrieval?.selected || []).length} 条记忆`]);
+      if (snapshot.code_passes?.length) {
+        setCodePasses(snapshot.code_passes);
+        setActivePass(snapshot.code_passes[snapshot.code_passes.length - 1].pass);
+      } else if (snapshot.code) {
+        setCodePasses([{ pass: 1, code: snapshot.code }]);
+        setActivePass(1);
+      }
+      if (snapshot.reasoning_text) setReasoningText(snapshot.reasoning_text);
+      setThoughts([`[历史重放] ${snapshot.task_id} · Group ${snapshot.group} · 状态=${snapshot.status} · 注入 ${(snapshot.retrieval?.selected || []).length} 条记忆`]);
     } else {
       setCodeText('');
+      setCodePasses([]);
+      setReasoningText('');
     }
     if (replayStep >= 4) {
       setTermLines([
@@ -229,6 +254,21 @@ export const PlanetRoom: React.FC<Props> = ({
     }
   };
 
+  const stopLiveClean = () => {
+    if (esRef.current) {
+      esRef.current.close();
+      esRef.current = null;
+    }
+    setIsCleaning(false);
+    setLiveStage('已手动停止（已保留至历史）');
+    setBotMood('idle');
+    setBotSpeech('已暂停/中止本次生成！刚刚的思考轨迹与检索详情已自动存入「重放历史」，随时可重跑或查阅。');
+    setTermLines((prev) => [
+      ...prev,
+      { line: '[STOPPED] 用户已手动中止运行，部分推演与检索记录已自动写入重放历史。', level: 'warn' },
+    ]);
+  };
+
   const startLiveClean = () => {
     if (esRef.current) esRef.current.close();
     setReplayMode(false);
@@ -241,6 +281,8 @@ export const PlanetRoom: React.FC<Props> = ({
     setReasoningText('');
     setLiveStage('正在初始化流式通道...');
     setCodeText('');
+    setCodePasses([]);
+    setActivePass(1);
     setTermLines([]);
     setRowsAfter([]);
     setSnapshot(null);
@@ -269,17 +311,39 @@ export const PlanetRoom: React.FC<Props> = ({
         if (reasonBoxRef.current) reasonBoxRef.current.scrollTop = reasonBoxRef.current.scrollHeight;
       });
     });
+    es.addEventListener('code_pass', (e) => {
+      const d = JSON.parse((e as MessageEvent).data);
+      const pno = Number(d.pass || 1);
+      setCodePasses((prev) => (prev.some((x) => x.pass === pno) ? prev : [...prev, { pass: pno, code: '' }]));
+      setActivePass(pno);
+    });
     es.addEventListener('code_chunk', (e) => {
       const d = JSON.parse((e as MessageEvent).data);
-      setLiveStage('正在流式输出 data_cleaner.py...');
+      const pno = Number(d.pass || 1);
+      setLiveStage(`正在流式输出 data_cleaner.py (Pass ${pno})...`);
       setCodeText((prev) => prev + d.chunk);
+      setCodePasses((prev) => {
+        const exists = prev.some((x) => x.pass === pno);
+        if (!exists) return [...prev, { pass: pno, code: d.chunk }];
+        return prev.map((x) => (x.pass === pno ? { ...x, code: x.code + d.chunk } : x));
+      });
+      setActivePass(pno);
       requestAnimationFrame(() => {
         if (codeBoxRef.current) codeBoxRef.current.scrollTop = codeBoxRef.current.scrollHeight;
       });
     });
     es.addEventListener('code_replace', (e) => {
       const d = JSON.parse((e as MessageEvent).data);
-      if (d.code) setCodeText(d.code);
+      const pno = Number(d.pass || 1);
+      if (d.code) {
+        setCodeText(d.code);
+        setCodePasses((prev) => {
+          const exists = prev.some((x) => x.pass === pno);
+          if (!exists) return [...prev, { pass: pno, code: d.code }];
+          return prev.map((x) => (x.pass === pno ? { ...x, code: d.code } : x));
+        });
+        setActivePass(pno);
+      }
     });
     es.addEventListener('terminal', (e) => {
       const d = JSON.parse((e as MessageEvent).data);
@@ -624,14 +688,25 @@ export const PlanetRoom: React.FC<Props> = ({
                 />
               </label>
 
-              <button
-                onClick={startLiveClean}
-                disabled={isCleaning || loading}
-                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition"
-              >
-                <Sparkles className="w-4 h-4" />
-                {isCleaning ? 'CleanBot 正在沙箱净化中...' : '召唤 CleanBot 带记忆开始净化'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={startLiveClean}
+                  disabled={isCleaning || loading}
+                  className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {isCleaning ? 'CleanBot 正在沙箱净化中...' : snapshot ? '重新带记忆净化' : '召唤 CleanBot 带记忆开始净化'}
+                </button>
+                {isCleaning && (
+                  <button
+                    onClick={stopLiveClean}
+                    className="px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition shrink-0"
+                    title="停止本次运行并保留当前已推演历史"
+                  >
+                    <Square className="w-3.5 h-3.5 fill-current" /> 停止
+                  </button>
+                )}
+              </div>
 
               {snapshot && !isCleaning && (
                 <button
@@ -768,10 +843,10 @@ export const PlanetRoom: React.FC<Props> = ({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-2xl h-full bg-white border-l border-slate-200 shadow-2xl flex flex-col"
             >
-              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Code2 className="w-4 h-4 text-sky-600" /> AI 思考透视 · 检索漏斗 · 生成脚本与隔离沙箱终端
+                    <Code2 className="w-4 h-4 text-sky-600" /> AI 思考透视 · 记忆加载明细 · 脚本与沙箱
                     {isCleaning && (
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
@@ -783,51 +858,134 @@ export const PlanetRoom: React.FC<Props> = ({
                     完整透明执行轨迹（Zero Silent Fallback · os/sys/net LOCKED）
                   </p>
                 </div>
-                <button onClick={() => setInspectorOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  {isCleaning ? (
+                    <button
+                      onClick={stopLiveClean}
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center gap-1"
+                    >
+                      <Square className="w-3 h-3 fill-current" /> 停止
+                    </button>
+                  ) : (
+                    <button
+                      onClick={startLiveClean}
+                      disabled={loading}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"
+                    >
+                      <RotateCcw className="w-3 h-3" /> 重跑
+                    </button>
+                  )}
+                  <button
+                    onClick={onOpenHistory}
+                    className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1"
+                  >
+                    <History className="w-3 h-3" /> 历史
+                  </button>
+                  <button onClick={() => setInspectorOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
               <div className="flex-1 overflow-y-auto p-5 space-y-5">
-                {/* 1. Three-Stage Retrieval Funnel */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+                {/* 1. Clear Loaded vs Excluded Memories Breakdown */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                     <span className="flex items-center gap-1.5">
-                      <Filter className="w-3.5 h-3.5 text-indigo-600" /> 三阶段混合检索漏斗
+                      <Filter className="w-3.5 h-3.5 text-indigo-600" /> 记忆检索与加载明细（已加载 vs 未加载原因）
                     </span>
                     <span className="font-mono text-[10.5px] text-slate-500">{retrieval?.mode || '等待运行'}</span>
                   </div>
                   {retrieval ? (
-                    <div className="space-y-2">
-                      {retrieval.filtered_out.map((f, i) => (
-                        <div key={i} className="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-mono text-rose-700 flex items-center justify-between">
-                          <span>✕ 硬门控拦截 {f.memory_id}@v{f.version}</span>
-                          <span>{f.reason}</span>
-                        </div>
-                      ))}
-                      {retrieval.candidates_scored.map((c, i) => {
-                        const hit = retrieval.selected.some((s) => s.memory_id === c.memory_id);
-                        return (
-                          <div
-                            key={i}
-                            className={`px-3 py-2 rounded-lg border text-xs ${
-                              hit ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200 opacity-75'
-                            }`}
-                          >
-                            <div className="flex justify-between font-semibold text-slate-900">
-                              <span>{c.title}</span>
-                              <span className="font-mono text-emerald-700">{c.total.toFixed(3)}</span>
+                    (() => {
+                      const selectedIds = new Set(retrieval.selected.map((s) => s.memory_id));
+                      const loadedScored = retrieval.candidates_scored.filter((c) => selectedIds.has(c.memory_id));
+                      const notLoadedScored = retrieval.candidates_scored.filter((c) => !selectedIds.has(c.memory_id));
+                      const notLoadedCount = retrieval.filtered_out.length + notLoadedScored.length;
+                      return (
+                        <div className="space-y-3">
+                          {/* Group 1: Loaded & Injected */}
+                          <div>
+                            <div className="text-[11px] font-bold text-emerald-800 mb-1.5 flex items-center justify-between">
+                              <span>✓ 已加载并注入上下文（{retrieval.selected.length} 条）</span>
+                              <span className="font-mono text-[10px] font-normal text-emerald-700">直接指导本次脚本生成</span>
                             </div>
-                            <div className="text-[10.5px] font-mono text-slate-500 mt-0.5">
-                              F:{c.feature.toFixed(2)} · B:{c.bm25.toFixed(2)} · E:{c.semantic.toFixed(2)} · T:{c.trust.toFixed(2)} ·{' '}
-                              {hit ? '✓ 已注入' : '· 预算截断'}
-                            </div>
+                            {retrieval.selected.length === 0 ? (
+                              <div className="px-3 py-2 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-500">
+                                本次未加载外部记忆（{useMemory ? '无匹配当前表结构的记忆' : '当前为无记忆基线模式'}）。
+                              </div>
+                            ) : (
+                              <div className="space-y-1.5">
+                                {retrieval.selected.map((s, i) => {
+                                  const sc = loadedScored.find((c) => c.memory_id === s.memory_id);
+                                  return (
+                                    <div key={i} className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs">
+                                      <div className="flex items-center justify-between gap-2 font-semibold text-slate-900">
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-emerald-600 text-white">
+                                            {s.memory_type}
+                                          </span>
+                                          <span>{s.title}</span>
+                                        </div>
+                                        <span className="font-mono text-emerald-700">
+                                          {sc ? `综合分 ${sc.total.toFixed(3)}` : `conf ${s.confidence.toFixed(2)}`}
+                                        </span>
+                                      </div>
+                                      {sc && (
+                                        <div className="text-[10.5px] font-mono text-slate-600 mt-1">
+                                          特征重合 {sc.feature.toFixed(2)} · 词法BM25 {sc.bm25.toFixed(2)} · 语义 {sc.semantic.toFixed(2)} · 信任 {sc.trust.toFixed(2)}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
-                        );
-                      })}
-                    </div>
+
+                          {/* Group 2: Not Loaded + Explicit Filter Reason */}
+                          <div>
+                            <div className="text-[11px] font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                              <span>✕ 未被加载的记忆及过滤原因（{notLoadedCount} 条）</span>
+                              <span className="font-mono text-[10px] font-normal text-slate-500">池中总数 {retrieval.pool_size}</span>
+                            </div>
+                            {notLoadedCount === 0 ? (
+                              <div className="px-3 py-2 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-500">
+                                记忆池中所有活跃记忆均已匹配并加载。
+                              </div>
+                            ) : (
+                              <div className="space-y-1.5">
+                                {retrieval.filtered_out.map((f, i) => (
+                                  <div key={`fo-${i}`} className="px-3 py-2 rounded-lg bg-rose-50/80 border border-rose-200 text-xs">
+                                    <div className="flex items-center justify-between gap-2 font-semibold text-rose-900">
+                                      <span>
+                                        {f.title || f.memory_id}{' '}
+                                        <span className="font-mono text-[10px] text-rose-500">({f.memory_id}@v{f.version})</span>
+                                      </span>
+                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">硬门控拦截</span>
+                                    </div>
+                                    <div className="text-[11px] text-rose-700 mt-0.5">{explainFilterReason(f.reason)}</div>
+                                  </div>
+                                ))}
+                                {notLoadedScored.map((c, i) => (
+                                  <div key={`ns-${i}`} className="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs">
+                                    <div className="flex items-center justify-between gap-2 font-semibold text-slate-800">
+                                      <span>{c.title}</span>
+                                      <span className="font-mono text-slate-500 text-[11px]">综合分 {c.total.toFixed(3)}</span>
+                                    </div>
+                                    <div className="text-[11px] text-amber-800 mt-0.5">
+                                      未加载原因：已达到 Top-K / Token 预算上限，当前表按综合分优先加载更高匹配度记忆（F:{c.feature.toFixed(2)} · B:{c.bm25.toFixed(2)} · E:{c.semantic.toFixed(2)} · T:{c.trust.toFixed(2)}）。
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()
                   ) : (
-                    <div className="text-xs text-slate-400">启动清洗后此处实时显示 Stage-1 硬门控与四信号打分。</div>
+                    <div className="text-xs text-slate-400">启动清洗后此处将对比展示「已加载记忆」与「未加载记忆及过滤原因」。</div>
                   )}
                 </div>
 
@@ -872,34 +1030,85 @@ export const PlanetRoom: React.FC<Props> = ({
                   </div>
                 )}
 
-                {/* 3. Generated Python Script (Live Streaming) */}
-                <div className="rounded-xl border border-slate-200 overflow-hidden">
-                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-mono font-bold text-slate-800">
-                    <span>data_cleaner.py（AI 流式合成脚本）</span>
-                    <span className="text-slate-400 font-normal">{codeText ? `${codeText.split('\n').length} lines` : 'IDLE'}</span>
-                  </div>
-                  <div ref={codeBoxRef} className="p-3.5 bg-[#0F172A] text-slate-100 font-mono text-[11.5px] leading-relaxed max-h-72 overflow-auto">
-                    {codeText ? (
-                      codeText
-                        .replace(/^```(?:python)?\s*\n?/i, '')
-                        .replace(/\n?```\s*$/i, '')
-                        .split('\n')
-                        .map((ln, idx) => (
-                          <div
-                            key={idx}
-                            className={`flex gap-3 px-1.5 rounded ${
-                              ln.includes('# MEM_DECISION') ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : ''
-                            }`}
-                          >
-                            <span className="w-6 text-right text-slate-500 select-none">{idx + 1}</span>
-                            <span className="whitespace-pre-wrap break-all">{ln}</span>
+                {/* 3. Generated Python Script (Multi-Pass Tabs + Horizontal/Vertical Scroll) */}
+                {(() => {
+                  const activeObj = codePasses.find((p) => p.pass === activePass) || codePasses[codePasses.length - 1];
+                  const rawCode = (activeObj ? activeObj.code : codeText) || '';
+                  const cleanCode = rawCode
+                    .replace(/^```(?:python)?\s*\n?/i, '')
+                    .replace(/\n?```\s*$/i, '');
+                  const codeLines = cleanCode ? cleanCode.split('\n') : [];
+                  return (
+                    <div className="rounded-xl border border-slate-200 overflow-hidden">
+                      <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-slate-800">
+                        <div className="flex items-center gap-2">
+                          <span>data_cleaner.py</span>
+                          {codePasses.length > 0 && (
+                            <div className="flex items-center gap-1">
+                              {codePasses.map((cp) => (
+                                <button
+                                  key={cp.pass}
+                                  type="button"
+                                  onClick={() => setActivePass(cp.pass)}
+                                  className={`px-2 py-0.5 rounded text-[10px] font-mono border transition ${
+                                    activePass === cp.pass
+                                      ? 'bg-slate-900 text-white border-slate-900'
+                                      : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                                  }`}
+                                >
+                                  Pass {cp.pass}
+                                  {cp.pass > 1 ? ' (修复)' : ''}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 font-normal">
+                          <span className="text-slate-400 text-[11px]">
+                            {cleanCode ? `${codeLines.length} lines` : isCleaning ? 'THINKING' : 'IDLE'}
+                          </span>
+                          {cleanCode && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(cleanCode);
+                                setCopiedCode(true);
+                                setTimeout(() => setCopiedCode(false), 1600);
+                              }}
+                              className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-[10.5px] font-sans flex items-center gap-1"
+                            >
+                              {copiedCode ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                              {copiedCode ? '已复制' : '复制'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div ref={codeBoxRef} className="p-3.5 bg-[#0F172A] text-slate-100 font-mono text-[11.5px] leading-relaxed max-h-80 overflow-auto">
+                        {cleanCode ? (
+                          <div className="min-w-max">
+                            {codeLines.map((ln, idx) => (
+                              <div
+                                key={idx}
+                                className={`flex gap-3 px-1.5 rounded ${
+                                  ln.includes('# MEM_DECISION') ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : ''
+                                }`}
+                              >
+                                <span className="w-6 shrink-0 text-right text-slate-500 select-none">{idx + 1}</span>
+                                <span className="whitespace-pre">{ln}</span>
+                              </div>
+                            ))}
                           </div>
-                        ))
-                    ) : (
-                      <span className="text-slate-400"># 点击「召唤 CleanBot 开始净化」查看实时代码流...</span>
-                    )}
-                  </div>
-                </div>
+                        ) : isCleaning ? (
+                          <span className="text-sky-300/90">
+                            # ⏳ 等待 AI 思维链推演完成后，将在此实时流式生成 data_cleaner(data_raw) 安全脚本...
+                          </span>
+                        ) : (
+                          <span className="text-slate-400"># 等待启动清洗任务后生成安全 pandas 脚本...</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* 4. Isolated Sandbox Terminal */}
                 <div className="rounded-xl border border-slate-200 overflow-hidden">
