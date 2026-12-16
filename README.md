@@ -89,7 +89,7 @@ pip install -r requirements.txt
 python scripts/setup_upstream.py
 pip install -e ./external/ai-data-science-team --no-deps
 
-# 2. 配置 API Key（写入 .secrets/openai-next.key 或环境变量 OPENAI_NEXT_API_KEY，严禁入库）
+# 2. 配置 NVIDIA NIM API Key（写入 .secrets/nvidia.key 或环境变量 NVIDIA_API_KEY，严禁入库）
 # 3. 运行 8 项离线单元测试（零 API 消耗）
 pytest project/tests -v
 

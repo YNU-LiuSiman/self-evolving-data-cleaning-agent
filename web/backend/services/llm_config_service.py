@@ -16,10 +16,10 @@ LLM_CFG_PATH = WEB_DATA_DIR / "llm_runtime.json"
 PRESETS = [
     {
         "id": "default",
-        "label": "默认配置（openai-next / 本地密钥）",
+        "label": "默认配置（NVIDIA NIM / 服务端密钥）",
         "base_url": config.BASE_URL,
         "model": config.MODEL,
-        "hint": "沿用当前项目默认配置与 .secrets/openai-next.key",
+        "hint": "默认走 NVIDIA NIM 官方接口，使用 .secrets/nvidia.key（支持上方 30+ 免费模型热切换）",
     },
     {
         "id": "freellmapi",
@@ -44,7 +44,7 @@ _DEFAULT_MODEL = config.MODEL
 def _mask_key(key: str) -> str:
     k = (key or "").strip()
     if not k:
-        return "(使用默认本地密钥)"
+        return "(使用默认服务端 NVIDIA 密钥)"
     if len(k) <= 8:
         return "****"
     return f"{k[:4]}****{k[-4:]}"
@@ -101,10 +101,19 @@ def save_runtime_config(
 ) -> dict[str, Any]:
     ensure_workspace()
     cur = _read_saved()
-    new_key = "" if clear_custom_key else (api_key.strip() if api_key is not None and api_key.strip() else cur.get("api_key", ""))
     new_url = (base_url or _DEFAULT_BASE_URL).strip().rstrip("/")
     validate_public_http_url(new_url, allow_local_freellmapi=True)
     prev_url = (cur.get("base_url") or "").strip().rstrip("/")
+    supplied_key = api_key.strip() if api_key is not None and api_key.strip() else ""
+    if clear_custom_key:
+        new_key = ""
+    elif supplied_key:
+        new_key = supplied_key
+    elif new_url == prev_url:
+        new_key = cur.get("api_key", "")
+    else:
+        # Switching to a different gateway URL without supplying a key never reuses an old gateway's key
+        new_key = ""
     if cached_models is not None:
         new_cached = [str(x).strip() for x in cached_models if str(x).strip()]
     elif new_url == prev_url:

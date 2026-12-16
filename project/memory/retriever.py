@@ -160,7 +160,7 @@ def _trust_score(mem: Memory) -> float:
 
 
 class EmbeddingProvider:
-    """语义向量提供器：封装 OpenAI-Next Embedding 接口，支持 SQLite 本地缓存与失败自动降级。"""
+    """语义向量提供器：封装 OpenAI 兼容 Embedding 接口，支持 SQLite 本地缓存与失败自动降级。"""
 
     def __init__(self, store: MemoryStore | None = None, enabled: bool | None = None):
         self.store = store

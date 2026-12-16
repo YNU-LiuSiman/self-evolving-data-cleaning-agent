@@ -12,10 +12,10 @@ interface Props {
 const FALLBACK_PRESETS = [
   {
     id: 'default',
-    label: '默认配置（openai-next / 本地密钥）',
-    base_url: 'https://api.openai-next.com/v1',
-    model: 'deepseek-v4-1-flash-261017',
-    hint: '沿用当前项目默认配置与 .secrets/openai-next.key',
+    label: '默认配置（NVIDIA NIM / 服务端密钥）',
+    base_url: 'https://integrate.api.nvidia.com/v1',
+    model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    hint: '默认走 NVIDIA NIM 官方接口，使用 .secrets/nvidia.key（支持多模型热切换）',
   },
   {
     id: 'freellmapi',
@@ -27,9 +27,9 @@ const FALLBACK_PRESETS = [
   {
     id: 'custom',
     label: '自定义 OpenAI 兼容端点',
-    base_url: 'https://integrate.api.nvidia.com/v1',
-    model: 'deepseek-ai/deepseek-v3.2',
-    hint: '兼容 NVIDIA NIM / Groq / OpenRouter / DeepSeek / 硅基流动 / Ollama 等标准 /v1 接口',
+    base_url: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    hint: '兼容 Groq / OpenRouter / DeepSeek / 硅基流动 / Ollama 等标准 /v1 接口',
   },
 ];
 
@@ -108,7 +108,7 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) 
         base_url: baseUrl,
         model,
         api_key: apiKey || undefined,
-        clear_custom_key: preset === 'default' && !apiKey,
+        clear_custom_key: false,
         cached_models: Array.isArray(testResult?.sample_models) ? testResult.sample_models : undefined,
       });
       setMaskedKey(res.masked_key || '已保存');

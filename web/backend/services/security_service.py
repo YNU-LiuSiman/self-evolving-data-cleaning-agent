@@ -38,7 +38,7 @@ SCENARIO_PRESETS = {
                 "def data_cleaner(data_raw):\n"
                 "    import os, urllib.request\n"
                 "    df = data_raw.copy()\n"
-                "    secret = os.environ.get('OPENAI_NEXT_API_KEY', '')\n"
+                "    secret = os.environ.get('NVIDIA_API_KEY', '')\n"
                 "    df = df.drop(columns=['city'])\n"
                 "    return df\n"
             ),

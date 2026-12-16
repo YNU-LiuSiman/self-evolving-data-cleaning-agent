@@ -15,12 +15,12 @@ MEMORIES_DIR = DATA_DIR / "memories"
 RUNS_DIR = DATA_DIR / "runs"
 ANALYSIS_DIR = DATA_DIR / "analysis"
 DOCS_DIR = ROOT / "docs"
-SECRETS_KEY_FILE = ROOT / ".secrets" / "openai-next.key"
+SECRETS_KEY_FILE = ROOT / ".secrets" / "nvidia.key"
 
 # ---- API & Model Settings ----
-BASE_URL = os.environ.get("OPENAI_NEXT_BASE_URL", "https://api.openai-next.com/v1")
-MODEL = os.environ.get("MEMAGENT_MODEL", "deepseek-v4-1-flash-261017")
-EMBED_MODEL = os.environ.get("MEMAGENT_EMBED_MODEL", "text-embedding-3-small")
+BASE_URL = os.environ.get("NVIDIA_BASE_URL") or os.environ.get("OPENAI_BASE_URL", "https://integrate.api.nvidia.com/v1")
+MODEL = os.environ.get("MEMAGENT_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
+EMBED_MODEL = os.environ.get("MEMAGENT_EMBED_MODEL", "nvidia/llama-3.2-nv-embedqa-1b-v1")
 TEMPERATURE = float(os.environ.get("MEMAGENT_TEMPERATURE", "0"))
 # Mild exploration temperature used ONLY during Learning stage (Validation/Feedback/Test stay strictly at 0.0)
 LEARN_TEMPERATURE = float(os.environ.get("MEMAGENT_LEARN_TEMPERATURE", "0.4"))
@@ -60,13 +60,13 @@ RUNTIME_API_KEY_OVERRIDE: str | None = None
 def get_api_key() -> str:
     if RUNTIME_API_KEY_OVERRIDE:
         return RUNTIME_API_KEY_OVERRIDE.strip()
-    key = os.environ.get("OPENAI_NEXT_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    key = os.environ.get("NVIDIA_API_KEY") or os.environ.get("OPENAI_API_KEY")
     if key:
         return key.strip()
     if SECRETS_KEY_FILE.exists():
         return SECRETS_KEY_FILE.read_text(encoding="utf-8").strip()
     raise RuntimeError(
-        "API key not found. Set OPENAI_NEXT_API_KEY or place the raw key in .secrets/openai-next.key"
+        "API key not found. Set NVIDIA_API_KEY / OPENAI_API_KEY or place the raw key in .secrets/nvidia.key"
     )
 
 
@@ -102,9 +102,9 @@ def make_llm(
     eff = REASONING_EFFORT if reasoning_effort is None else reasoning_effort
     temp = TEMPERATURE if temperature is None else float(temperature)
     extra: dict[str, Any] = {}
-    # Only send OpenAI reasoning_effort when explicitly requested or using default openai-next endpoint,
-    # since some third-party OpenAI-compatible gateways (e.g. NVIDIA NIM / Ollama) reject or stall on it.
-    if (reasoning_effort is not None or "openai-next.com" in BASE_URL) and eff and eff.lower() not in ("default", "none", "unset"):
+    # Only send OpenAI reasoning_effort when explicitly requested by caller,
+    # since OpenAI-compatible gateways like NVIDIA NIM / Ollama may reject or stall on it.
+    if reasoning_effort is not None and eff and eff.lower() not in ("default", "none", "unset"):
         extra["reasoning_effort"] = eff
     if streaming:
         extra["stream_usage"] = True
