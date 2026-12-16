@@ -25,6 +25,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { getTaskZhLabel } from '../lib/taskLabels';
 import { InlineModelPicker } from '../components/InlineModelPicker';
 import type { HistorySummary, MemoryItem, SecurityAlertPayload } from '../lib/types';
 
@@ -44,7 +45,7 @@ function extractSourceTasks(m: MemoryItem): string[] {
     if (s.startsWith('web_')) {
       // web_<task_id>_YYYYMMDD_HHMMSS_<hex>
       const mWeb = s.match(/^web_(.+?)_\d{8}_\d{6}_[a-f0-9]+$/i);
-      out.add(mWeb ? mWeb[1] : s);
+      out.add(getTaskZhLabel(mWeb ? mWeb[1] : s));
     } else if (s.includes('_')) {
       // e.g. learn_C_hospital_orig_r1 or evolve_beers_2_r0 or C_beers_orig_r0
       const known = [
@@ -68,16 +69,16 @@ function extractSourceTasks(m: MemoryItem): string[] {
         'rayyan_2',
       ];
       const hit = known.find((k) => s.includes(k));
-      if (hit) out.add(hit);
+      if (hit) out.add(getTaskZhLabel(hit));
       else if (s === 'USER_INPUT' || s.startsWith('manual')) out.add('人工创建');
-      else out.add(s);
+      else out.add(getTaskZhLabel(s));
     } else if (s) {
-      out.add(s);
+      out.add(getTaskZhLabel(s));
     }
   }
   const ev = (m.validation_evidence || {}) as any;
   if (Array.isArray(ev.tasks)) {
-    for (const t of ev.tasks) out.add(String(t));
+    for (const t of ev.tasks) out.add(getTaskZhLabel(String(t)));
   }
   if (out.size === 0) out.add('跨任务基线记忆');
   return Array.from(out);
@@ -860,13 +861,14 @@ export const MemoryStudio: React.FC<Props> = ({
                     if (first && !distilling) setSelectedRunId(first.run_id);
                   }}
                   disabled={distilling}
-                  className={`px-2.5 py-1 rounded-lg border font-mono ${
+                  title={tn}
+                  className={`px-2.5 py-1 rounded-lg border ${
                     forgeTaskFilter === tn
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                      ? 'bg-indigo-600 text-white border-indigo-600 font-semibold'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  {tn}
+                  {getTaskZhLabel(tn)}
                 </button>
               ))}
             </div>
@@ -890,20 +892,22 @@ export const MemoryStudio: React.FC<Props> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className={`text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                          className={`text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
                             r.source === 'web_live' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'
                           }`}
                         >
-                          {r.source === 'web_live' ? 'LIVE' : r.source.replace('benchmark_', '').toUpperCase()}
+                          {r.source === 'web_live' ? '真跑 LIVE' : r.source.replace('benchmark_', '').toUpperCase()}
                         </span>
-                        <span className="text-xs font-mono font-bold text-slate-900 truncate">{r.task_id}</span>
+                        <span className="text-xs font-bold text-slate-900 truncate" title={r.task_id}>
+                          {getTaskZhLabel(r.task_id)}
+                        </span>
                       </div>
                       <span className="text-[10px] font-mono text-slate-500 shrink-0">改动 {r.changed_cells} 格</span>
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-1 text-[10.5px] font-mono text-slate-500">
                       <span className="truncate">{r.model || r.run_id.slice(-12)}</span>
                       <span className={r.status === 'ok' ? 'text-emerald-700 font-semibold' : 'text-amber-700'}>
-                        {r.status === 'ok' ? 'PASS' : r.status} · {r.elapsed_s}s
+                        {r.status === 'ok' ? '成功' : r.status === 'stopped' ? '已停止' : '未出码'} · {r.elapsed_s}s
                       </span>
                     </div>
                   </button>
@@ -914,10 +918,10 @@ export const MemoryStudio: React.FC<Props> = ({
             {selectedRunObj && (
               <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
                 <span>
-                  当前选中清洗任务：<b className="text-slate-900">{selectedRunObj.task_id}</b>（{selectedRunObj.run_id}）
+                  当前选中清洗任务：<b className="text-slate-900 font-sans">{getTaskZhLabel(selectedRunObj.task_id)}</b>（{selectedRunObj.run_id}）
                 </span>
                 <span>
-                  状态 {selectedRunObj.status} · 改动 {selectedRunObj.changed_cells} 格 · 注入记忆 {selectedRunObj.memories.length} 条
+                  状态 {selectedRunObj.status === 'ok' ? '成功' : selectedRunObj.status === 'stopped' ? '已停止' : selectedRunObj.status} · 改动 {selectedRunObj.changed_cells} 格 · 注入记忆 {selectedRunObj.memories.length} 条
                 </span>
               </div>
             )}

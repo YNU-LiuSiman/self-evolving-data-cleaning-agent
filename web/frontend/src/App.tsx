@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart3, CheckCircle2, Compass, History, Loader2, RotateCcw, Settings2, ShieldAlert, Sparkles } from 'lucide-react';
 import { api } from './lib/api';
+import { getTaskZhLabel } from './lib/taskLabels';
 import type { PlanetItem, RunSnapshot, SecurityAlertPayload } from './lib/types';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { ModelSettingsModal } from './components/ModelSettingsModal';
@@ -177,7 +178,9 @@ export default function App() {
                 <CheckCircle2 className="w-3.5 h-3.5 text-sky-600" />
               )}
               <span>
-                {bgJob.status === 'running' ? `后台净化中 (${bgJob.planet.id})` : `后台净化已完成 (${bgJob.planet.id})`}
+                {bgJob.status === 'running'
+                  ? `后台净化中 (${getTaskZhLabel(bgJob.planet.id)})`
+                  : `后台净化已完成 (${getTaskZhLabel(bgJob.planet.id)})`}
               </span>
             </button>
           )}

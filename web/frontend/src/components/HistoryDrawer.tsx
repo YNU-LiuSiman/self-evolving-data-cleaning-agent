@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Clock, History, Play, Search, X } from 'lucide-react';
 import { api } from '../lib/api';
+import { getTaskZhLabel } from '../lib/taskLabels';
 import type { HistorySummary } from '../lib/types';
 
 interface Props {
@@ -33,6 +34,7 @@ export const HistoryDrawer: React.FC<Props> = ({ open, onClose, onSelectRun }) =
     if (!filter.trim()) return true;
     const q = filter.toLowerCase();
     return (
+      getTaskZhLabel(r.task_id).toLowerCase().includes(q) ||
       r.task_id.toLowerCase().includes(q) ||
       r.run_id.toLowerCase().includes(q) ||
       r.source.toLowerCase().includes(q) ||
@@ -141,7 +143,9 @@ export const HistoryDrawer: React.FC<Props> = ({ open, onClose, onSelectRun }) =
                         <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${statusPill(r.status)}`}>
                           {statusText(r.status)}
                         </span>
-                        <span className="text-xs font-mono font-bold text-slate-900">{r.task_id}</span>
+                        <span className="text-xs font-bold text-slate-900" title={r.task_id}>
+                          {getTaskZhLabel(r.task_id)}
+                        </span>
                         <span className="text-[10px] font-mono text-slate-400">Grp {r.group}</span>
                       </div>
                       <span className="text-[11px] font-semibold text-sky-600 flex items-center gap-1 shrink-0">
