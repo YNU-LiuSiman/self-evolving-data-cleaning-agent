@@ -21,6 +21,7 @@ from web.backend.security_guard import safe_urlopen, validate_public_http_url
 from web.backend.workspace import UPLOADS_DIR, WEB_DATA_DIR, ensure_workspace
 
 API_CACHE_DIR = WEB_DATA_DIR / "api_cache"
+BUNDLED_SNAPSHOT_DIR = Path(__file__).resolve().parents[1] / "snapshots"
 
 # 18 verified live no-key public-apis + 7 UniClean benchmark planets = 25 planets (+ Custom URL/CSV wormhole!)
 PLANET_CATALOG: list[dict[str, Any]] = [
@@ -78,7 +79,7 @@ PLANET_CATALOG: list[dict[str, Any]] = [
         "title": "世界银行大国 GDP 脉搏",
         "subtitle": "中/美/日/德/英历年宏观 GDP 指标",
         "provider": "World Bank Open Data",
-        "url": "https://api.worldbank.org/v2/country/CN;US;JP;DE;GB/indicator/NY.GDP.MKTP.CD?format=json&per_page=40",
+        "url": "https://data360api.worldbank.org/data360/data?DATABASE_ID=WB_WDI&INDICATOR=WB_WDI_NY_GDP_MKTP_CD&REF_AREA=CHN,USA,JPN,DEU,GBR&TIME_PERIOD=2017,2018,2019,2020,2021,2022,2023,2024,2025",
         "chart_type": "trend_scatter",
         "accent": "amber",
         "orbit": {"ring": 3, "angle": 25},
@@ -140,7 +141,7 @@ PLANET_CATALOG: list[dict[str, Any]] = [
         "title": "REST Countries 亚洲国家画像",
         "subtitle": "人口规模、国土面积与首都地理分布",
         "provider": "REST Countries",
-        "url": "https://restcountries.com/v3.1/region/asia?fields=name,capital,population,area,subregion,cca2",
+        "url": "https://www.apicountries.com/region/asia",
         "chart_type": "trend_scatter",
         "accent": "sky",
         "orbit": {"ring": 3, "angle": 154},
@@ -472,7 +473,30 @@ def _extract_rows_for_planet(planet: dict[str, Any]) -> list[dict[str, Any]]:
         return rows
 
     if pid == "api_worldbank_gdp":
-        raw = _http_get_json(url)
+        raw = _http_get_json(url, timeout=12)
+        if isinstance(raw, dict) and isinstance(raw.get("value"), list):
+            name_map = {
+                "CHN": "China",
+                "USA": "United States",
+                "JPN": "Japan",
+                "DEU": "Germany",
+                "GBR": "United Kingdom",
+            }
+            entries = sorted(
+                raw["value"],
+                key=lambda r: (str(r.get("TIME_PERIOD") or ""), str(r.get("REF_AREA") or "")),
+                reverse=True,
+            )
+            return [
+                {
+                    "index": str(i),
+                    "country": name_map.get(str(r.get("REF_AREA") or ""), str(r.get("REF_AREA") or "")),
+                    "iso3": str(r.get("REF_AREA") or ""),
+                    "year": str(r.get("TIME_PERIOD") or ""),
+                    "gdp_usd": "empty" if r.get("OBS_VALUE") in (None, "") else str(r.get("OBS_VALUE")),
+                }
+                for i, r in enumerate(entries)
+            ]
         entries = raw[1] if isinstance(raw, list) and len(raw) > 1 else []
         return [
             {
@@ -543,19 +567,27 @@ def _extract_rows_for_planet(planet: dict[str, Any]) -> list[dict[str, Any]]:
         return rows
 
     if pid == "api_restcountries":
-        raw = _http_get_json(url)
+        raw = _http_get_json(url, timeout=12)
+        if not isinstance(raw, list):
+            raise ValueError("Unexpected REST Countries payload")
         rows = []
         for i, c in enumerate(raw[:35]):
-            caps = c.get("capital") or []
+            raw_cap = c.get("capital")
+            if isinstance(raw_cap, list):
+                cap = str(raw_cap[0]) if raw_cap else "empty"
+            else:
+                cap = str(raw_cap) if raw_cap else "empty"
+            raw_name = c.get("name")
+            cname = str((raw_name or {}).get("common", "")) if isinstance(raw_name, dict) else str(raw_name or "")
             rows.append(
                 {
                     "index": str(i),
-                    "code": str(c.get("cca2", "")),
-                    "name": str((c.get("name") or {}).get("common", "")),
-                    "capital": str(caps[0]) if caps else "empty",
+                    "code": str(c.get("alpha2Code") or c.get("cca2") or ""),
+                    "name": cname,
+                    "capital": cap,
                     "subregion": str(c.get("subregion") or "empty"),
-                    "population": str(c.get("population", "empty")),
-                    "area_km2": str(c.get("area", "empty")),
+                    "population": "empty" if c.get("population") is None else str(c.get("population")),
+                    "area_km2": "empty" if c.get("area") is None else str(c.get("area")),
                 }
             )
         return rows
@@ -952,8 +984,10 @@ def fetch_planet_data(planet_id: str, force_live: bool = False) -> dict[str, Any
             encoding="utf-8",
         )
     except Exception as exc:
-        if cache_path.exists():
-            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+        bundled_path = BUNDLED_SNAPSHOT_DIR / f"{planet_id}.json"
+        fallback_path = cache_path if cache_path.exists() else (bundled_path if bundled_path.exists() else None)
+        if fallback_path is not None:
+            cached = json.loads(fallback_path.read_text(encoding="utf-8"))
             rows = cached.get("rows") or []
             fetched_at = cached.get("fetched_at", fetched_at)
             fetch_status = "SNAPSHOT"
