@@ -13,5 +13,5 @@ sudo systemctl restart cleanvault
 sleep 2
 sudo systemctl status cleanvault --no-pager -n 12
 echo "[CleanVault] Local health check:"
-curl -sSf http://127.0.0.1:8000/api/overview | head -c 260
+curl -sSf http://127.0.0.1:8000/api/health
 echo ""
