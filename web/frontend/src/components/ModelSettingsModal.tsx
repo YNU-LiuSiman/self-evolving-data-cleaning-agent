@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, Cpu, PlugZap, RefreshCw, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Cpu, PlugZap, RefreshCw, Search, X, XCircle } from 'lucide-react';
 import { api } from '../lib/api';
 
 interface Props {
@@ -8,40 +8,80 @@ interface Props {
   onClose: () => void;
 }
 
+const FALLBACK_PRESETS = [
+  {
+    id: 'default',
+    label: '默认配置（openai-next / 本地密钥）',
+    base_url: 'https://api.openai-next.com/v1',
+    model: 'deepseek-v4-1-flash-261017',
+    hint: '沿用当前项目默认配置与 .secrets/openai-next.key',
+  },
+  {
+    id: 'freellmapi',
+    label: 'FreeLLMAPI 本地免费聚合网关',
+    base_url: 'http://localhost:3001/v1',
+    model: 'auto',
+    hint: '配合 tashfeenahmed/freellmapi 本地容器使用，自动聚合多厂免费额度与 429 故障转移',
+  },
+  {
+    id: 'custom',
+    label: '自定义 OpenAI 兼容端点',
+    base_url: 'https://integrate.api.nvidia.com/v1',
+    model: 'deepseek-ai/deepseek-v3.2',
+    hint: '兼容 NVIDIA NIM / Groq / OpenRouter / DeepSeek / 硅基流动 / Ollama 等标准 /v1 接口',
+  },
+];
+
 export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
-  const [presets, setPresets] = useState<any[]>([]);
+  const [presets, setPresets] = useState<any[]>(FALLBACK_PRESETS);
   const [preset, setPreset] = useState<string>('default');
   const [baseUrl, setBaseUrl] = useState<string>('');
   const [model, setModel] = useState<string>('');
   const [apiKey, setApiKey] = useState<string>('');
-  const [maskedKey, setMaskedKey] = useState<string>('');
+  const [maskedKey, setMaskedKey] = useState<string>('沿用服务端默认密钥');
   const [testing, setTesting] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<any>(null);
+  const [modelFilter, setModelFilter] = useState<string>('');
 
   useEffect(() => {
     if (!open) return;
     setTestResult(null);
-    api.getLlmConfig().then((cfg) => {
-      setPresets(cfg.presets || []);
-      setPreset(cfg.preset || 'default');
-      setBaseUrl(cfg.base_url || '');
-      setModel(cfg.model || '');
-      setMaskedKey(cfg.masked_key || '');
-      setApiKey('');
-    });
+    setModelFilter('');
+    api
+      .getLlmConfig()
+      .then((cfg) => {
+        if (cfg.presets?.length) setPresets(cfg.presets);
+        setPreset(cfg.preset || 'default');
+        setBaseUrl(cfg.base_url || '');
+        setModel(cfg.model || '');
+        setMaskedKey(cfg.masked_key || '沿用服务端默认密钥');
+        setApiKey('');
+      })
+      .catch(() => {
+        setPresets(FALLBACK_PRESETS);
+      });
   }, [open]);
+
+  const discoveredModels: string[] = useMemo(() => {
+    const raw: string[] = testResult?.sample_models || [];
+    const q = modelFilter.trim().toLowerCase();
+    if (!q) return raw;
+    return raw.filter((m) => m.toLowerCase().includes(q));
+  }, [testResult, modelFilter]);
 
   const applyPreset = (p: any) => {
     setPreset(p.id);
     setBaseUrl(p.base_url);
     setModel(p.model);
     setTestResult(null);
+    setModelFilter('');
   };
 
   const handleTest = async () => {
     setTesting(true);
     setTestResult(null);
+    setModelFilter('');
     try {
       const res = await api.testLlmConfig({ base_url: baseUrl, model, api_key: apiKey || undefined });
       setTestResult(res);
@@ -62,7 +102,7 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
         api_key: apiKey || undefined,
         clear_custom_key: preset === 'default' && !apiKey,
       });
-      setMaskedKey(res.masked_key);
+      setMaskedKey(res.masked_key || '已保存');
       setApiKey('');
       onClose();
     } catch (e: any) {
@@ -87,9 +127,9 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.96, y: 8 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden"
+            className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden"
           >
-            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-sky-100 text-sky-700">
                   <Cpu className="w-4 h-4" />
@@ -104,7 +144,7 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs">
+            <div className="p-5 space-y-4 text-xs overflow-y-auto flex-1">
               {/* 3 Quick Presets */}
               <div className="grid grid-cols-1 gap-2">
                 {presets.map((p) => (
@@ -145,7 +185,10 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
                   </div>
                   <div>
                     <label className="text-slate-600 font-semibold block mb-1">
-                      API Key <span className="text-slate-400 font-normal">({maskedKey})</span>
+                      API Key{' '}
+                      <span className="text-slate-400 font-normal">
+                        ({maskedKey || '沿用服务端默认密钥'})
+                      </span>
                     </label>
                     <input
                       type="password"
@@ -180,19 +223,51 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
                   ) : (
                     <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   )}
-                  <div className="flex-1 font-mono text-[11px]">
-                    <div className="font-bold">{testResult.message}</div>
+                  <div className="flex-1 min-w-0 font-mono text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold">{testResult.message}</span>
+                      {testResult.sample_models?.length > 0 && (
+                        <span className="text-[10px] text-emerald-700 font-sans">
+                          点击任意模型卡片即可填入（共 {testResult.sample_models.length} 个）
+                        </span>
+                      )}
+                    </div>
+
+                    {testResult.sample_models?.length > 8 && (
+                      <div className="mt-2 relative">
+                        <Search className="w-3.5 h-3.5 text-emerald-600/70 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          value={modelFilter}
+                          onChange={(e) => setModelFilter(e.target.value)}
+                          placeholder="快速过滤模型名称（如 deepseek / qwen / llama / gemma / kimi）..."
+                          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-[11px] font-sans text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                    )}
+
                     {testResult.sample_models?.length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {testResult.sample_models.slice(0, 6).map((m: string) => (
-                          <button
-                            key={m}
-                            onClick={() => setModel(m)}
-                            className="px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100"
-                          >
-                            {m}
-                          </button>
-                        ))}
+                      <div className="mt-2 max-h-44 overflow-y-auto pr-1 flex flex-wrap gap-1.5">
+                        {discoveredModels.length > 0 ? (
+                          discoveredModels.map((m: string) => {
+                            const selected = m === model;
+                            return (
+                              <button
+                                key={m}
+                                type="button"
+                                onClick={() => setModel(m)}
+                                className={`px-2 py-1 rounded-md border transition text-left ${
+                                  selected
+                                    ? 'bg-emerald-600 border-emerald-600 text-white font-bold shadow-xs'
+                                    : 'bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                                }`}
+                              >
+                                {m}
+                              </button>
+                            );
+                          })
+                        ) : (
+                          <span className="text-slate-500 font-sans py-1">没有匹配 “{modelFilter}” 的模型</span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -200,7 +275,7 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
               )}
             </div>
 
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
               <button
                 onClick={handleTest}
                 disabled={testing || !baseUrl}

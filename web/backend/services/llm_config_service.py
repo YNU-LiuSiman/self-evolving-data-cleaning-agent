@@ -126,14 +126,16 @@ def test_connection(base_url: str, model: str, api_key: str | None = None) -> di
         with urllib.request.urlopen(req, timeout=6) as resp:
             ms = int((time.time() - t0) * 1000)
             body = json.loads(resp.read().decode("utf-8", errors="replace"))
-            models = [m.get("id") for m in (body.get("data") or []) if isinstance(m, dict) and m.get("id")]
+            models = sorted(
+                {str(m.get("id")).strip() for m in (body.get("data") or []) if isinstance(m, dict) and m.get("id")}
+            )
             return {
                 "ok": True,
                 "status": resp.status,
                 "latency_ms": ms,
                 "endpoint": models_url,
                 "available_models_count": len(models),
-                "sample_models": models[:12],
+                "sample_models": models,
                 "message": f"连通成功（{ms}ms，发现 {len(models)} 个可用模型）",
             }
     except Exception as exc:
