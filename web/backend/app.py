@@ -161,14 +161,48 @@ async def upload_dataset(
         raise HTTPException(status_code=400, detail=f"CSV parse error: {exc}")
 
 
+class StartCleanJobReq(BaseModel):
+    dataset_id: str
+    use_memory: bool = True
+    max_rows: int | None = None
+
+
+@app.post("/api/clean/jobs")
+def create_clean_job(req: StartCleanJobReq) -> dict[str, Any]:
+    return cleaning_service.start_clean_job(
+        dataset_id=req.dataset_id, use_memory=req.use_memory, max_rows=req.max_rows
+    )
+
+
+@app.get("/api/clean/jobs")
+def get_clean_jobs() -> dict[str, Any]:
+    return cleaning_service.list_clean_jobs()
+
+
+@app.post("/api/clean/jobs/{job_id}/stop")
+def stop_clean_job(job_id: str) -> dict[str, Any]:
+    try:
+        return cleaning_service.stop_clean_job(job_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
 @app.get("/api/clean/stream")
 def clean_stream(
-    dataset_id: str,
+    dataset_id: str = "",
     use_memory: bool = True,
     max_rows: int | None = None,
+    job_id: str | None = None,
+    cursor: int = 0,
 ) -> StreamingResponse:
     return StreamingResponse(
-        cleaning_service.stream_live_clean(dataset_id=dataset_id, use_memory=use_memory, max_rows=max_rows),
+        cleaning_service.stream_live_clean(
+            dataset_id=dataset_id,
+            use_memory=use_memory,
+            max_rows=max_rows,
+            job_id=job_id,
+            cursor=cursor,
+        ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

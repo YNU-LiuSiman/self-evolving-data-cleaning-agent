@@ -43,6 +43,16 @@ export const api = {
   listHistory: (limit = 80) => jsonReq<{ total: number; runs: HistorySummary[] }>(`/api/history?limit=${limit}`),
   getHistoryDetail: (runId: string) => jsonReq<RunSnapshot>(`/api/history/${encodeURIComponent(runId)}`),
 
+  startCleanJob: (datasetId: string, useMemory = true) =>
+    jsonReq<{ job_id: string; dataset_id: string; status: string }>('/api/clean/jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataset_id: datasetId, use_memory: useMemory }),
+    }),
+  listCleanJobs: () => jsonReq<{ jobs: Array<{ job_id: string; dataset_id: string; status: string; finished: boolean; elapsed_s: number }> }>('/api/clean/jobs'),
+  stopCleanJob: (jobId: string) =>
+    jsonReq<any>(`/api/clean/jobs/${encodeURIComponent(jobId)}/stop`, { method: 'POST' }),
+
   getCegarShowcase: () => jsonReq<any>('/api/distill/cegar-showcase'),
 
   getVault: () => jsonReq<{ stats: any; memories: MemoryItem[]; recent_events: any[] }>('/api/vault'),

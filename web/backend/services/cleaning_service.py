@@ -425,18 +425,22 @@ def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
     return _LiveStreamCallback()
 
 
-def stream_live_clean(
+def _iter_live_clean_events(
     *,
     dataset_id: str,
     use_memory: bool = True,
     max_rows: int | None = None,
-) -> Generator[str, None, None]:
-    """SSE stream executing real read-only profiling, 3-stage hybrid retrieval, LLM cleaning, sandbox & diff."""
+    stop_event: threading.Event | None = None,
+) -> Generator[tuple[str, dict[str, Any]], None, None]:
+    """Core event generator executing real profiling, 3-stage retrieval, LLM cleaning, sandbox & diff."""
     ensure_workspace()
     run_id = f"web_{dataset_id}_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
     run_dir = WEB_RUNS_DIR / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     ts_start = utc_now_iso()
+
+    def _ev(name: str, data: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        return (name, data)
 
     try:
         task, df_full, has_gt = resolve_dataset(dataset_id)
@@ -445,12 +449,12 @@ def stream_live_clean(
             df = df.head(max_rows).copy()
 
         # Stage 1: Read-Only Profiler
-        yield _sse("status", {"stage": "profile", "message": "正在执行只读表特征画像（零真值访问）..."})
+        yield _ev("status", {"stage": "profile", "message": "正在执行只读表特征画像（零真值访问）..."})
         t_prof = time.time()
         feats = adapter.extract_table_features(df, task)
         profile_txt = adapter.profile_for_prompt(df, task)
         fd_text = adapter.read_fd_rules(task)
-        yield _sse(
+        yield _ev(
             "profile",
             {
                 "run_id": run_id,
@@ -475,7 +479,7 @@ def stream_live_clean(
             "pool_size": len(all_active),
         }
         if use_memory and all_active:
-            yield _sse("status", {"stage": "retrieval", "message": f"正在对 {len(all_active)} 条活跃记忆执行三阶段混合检索漏斗..."})
+            yield _ev("status", {"stage": "retrieval", "message": f"正在对 {len(all_active)} 条活跃记忆执行三阶段混合检索漏斗..."})
             retriever = MemoryRetriever(store, use_embeddings=config.USE_EMBEDDINGS)
             ret = retriever.retrieve(feats, run_id=run_id, log_to_store=True)
             selected_mems = ret.selected
@@ -505,38 +509,37 @@ def stream_live_clean(
                 "candidates_scored": ret.candidates_scored,
                 "filtered_out": hydrated_filtered,
             }
-        yield _sse("retrieval", retrieval_dict)
+        yield _ev("retrieval", retrieval_dict)
 
-        # Stage 3: Real LLM Code Generation + Subprocess Sandbox Execution (in worker thread with live heartbeats)
-        yield _sse(
+        # Stage 3: Real LLM Code Generation + Subprocess Sandbox Execution
+        yield _ev(
             "terminal",
             {
                 "line": f"[{utc_now_iso()}] INIT sandbox=subprocess(timeout={config.SANDBOX_TIMEOUT}s, mem={config.SANDBOX_MEMORY_MB}MB)",
                 "level": "info",
             },
         )
-        yield _sse(
+        yield _ev(
             "terminal",
             {
                 "line": f"[{utc_now_iso()}] POLICY blocked_modules=[os,sys,subprocess,socket,urllib,requests] stdout=StringIO",
                 "level": "info",
             },
         )
-        yield _sse(
+        yield _ev(
             "terminal",
             {
                 "line": f"[{utc_now_iso()}] LLM model={config.MODEL} temp={config.TEMPERATURE} injected_memories={[f'{m.memory_id}@v{m.version}' for m in selected_mems]}",
                 "level": "info",
             },
         )
-        yield _sse("status", {"stage": "codegen", "message": "Cleaning Agent 正在流式推理并合成安全 pandas 清洗脚本..."})
+        yield _ev("status", {"stage": "codegen", "message": "Cleaning Agent 正在流式推理并合成安全 pandas 清洗脚本..."})
 
         event_q: queue.Queue[tuple[str, Any]] = queue.Queue()
         stream_cb = _build_live_stream_callback(event_q)
 
-        # Emit real upfront contract & retrieval context immediately (never fabricated mid-run!)
-        yield _sse("thinking", {"step": 1, "text": f"Tier-1 契约锁定 + Tier-2 画像完成：{feats['rows']} 行 × {feats['cols']} 列，列类型 {list(feats['kind_counts'].keys())}。"})
-        yield _sse("thinking", {"step": 2, "text": f"Tier-3 记忆注入：{len(selected_mems)} 条验证记忆已进入上下文，正在实时流式请求 {config.MODEL}..."})
+        yield _ev("thinking", {"step": 1, "text": f"Tier-1 契约锁定 + Tier-2 画像完成：{feats['rows']} 行 × {feats['cols']} 列，列类型 {list(feats['kind_counts'].keys())}。"})
+        yield _ev("thinking", {"step": 2, "text": f"Tier-3 记忆注入：{len(selected_mems)} 条验证记忆已进入上下文，正在实时流式请求 {config.MODEL}..."})
 
         def _worker() -> None:
             try:
@@ -563,15 +566,12 @@ def stream_live_clean(
         t_stream_start = time.time()
         saved_to_history = False
 
-        def _persist_partial_or_final(status_val: str, err_msg: str | None = None) -> None:
+        def _persist_partial_or_final(status_val: str, err_msg: str | None = None) -> dict[str, Any]:
             nonlocal saved_to_history
-            if saved_to_history:
-                return
-            saved_to_history = True
             stream_cb._flush(force=True)
             passes = stream_cb.get_code_passes()
             fallback_code = passes[-1]["code"] if passes else ""
-            append_web_run({
+            rec_obj = {
                 "run_id": run_id,
                 "source": "web_live",
                 "ts": ts_start,
@@ -600,63 +600,70 @@ def stream_live_clean(
                 "rows_after_preview": [],
                 "columns": list(df.columns),
                 "cleaned_csv_path": None,
-            })
+            }
+            if not saved_to_history:
+                saved_to_history = True
+                append_web_run(rec_obj)
+            return rec_obj
 
         kind, payload = "err", "Worker terminated unexpectedly"
         idle_s = 0
-        try:
-            while True:
-                try:
-                    ev_name, ev_data = event_q.get(timeout=1.0)
-                    idle_s = 0
-                    if ev_name == "__done__":
-                        kind, payload = ev_data
-                        break
-                    yield _sse(ev_name, ev_data)
-                except queue.Empty:
-                    if not th.is_alive():
-                        while not event_q.empty():
-                            ev_name, ev_data = event_q.get_nowait()
-                            if ev_name == "__done__":
-                                kind, payload = ev_data
-                            else:
-                                yield _sse(ev_name, ev_data)
-                        break
-                    idle_s += 1
-                    if idle_s % 10 == 0:
-                        yield _sse(
-                            "terminal",
-                            {
-                                "line": f"[{utc_now_iso()}] ... waiting for upstream response / sandbox ({idle_s}s quiet)",
-                                "level": "muted",
-                            },
-                        )
-        except GeneratorExit:
-            _persist_partial_or_final("stopped", "用户手动中止或页面断连")
-            raise
+        while True:
+            if stop_event is not None and stop_event.is_set():
+                stopped_rec = _persist_partial_or_final("stopped", "用户手动停止运行")
+                yield _ev("terminal", {"line": f"[{utc_now_iso()}] [STOPPED] 用户手动停止运行，已保存至重放历史 ({run_id})", "level": "warn"})
+                yield _ev("stopped", {"run_id": run_id, "record": stopped_rec})
+                return
+            try:
+                ev_name, ev_data = event_q.get(timeout=0.5)
+                idle_s = 0
+                if ev_name == "__done__":
+                    kind, payload = ev_data
+                    break
+                yield _ev(ev_name, ev_data)
+            except queue.Empty:
+                if not th.is_alive():
+                    while not event_q.empty():
+                        ev_name, ev_data = event_q.get_nowait()
+                        if ev_name == "__done__":
+                            kind, payload = ev_data
+                        else:
+                            yield _ev(ev_name, ev_data)
+                    break
+                idle_s += 0.5
+                if int(idle_s * 2) % 20 == 0 and idle_s >= 10:
+                    yield _ev(
+                        "terminal",
+                        {
+                            "line": f"[{utc_now_iso()}] ... waiting for upstream response / sandbox ({int(idle_s)}s quiet)",
+                            "level": "muted",
+                        },
+                    )
 
         th.join(timeout=2.0)
+        if stop_event is not None and stop_event.is_set():
+            stopped_rec = _persist_partial_or_final("stopped", "用户手动停止运行")
+            yield _ev("stopped", {"run_id": run_id, "record": stopped_rec})
+            return
         if kind == "err":
             _persist_partial_or_final("error", str(payload))
-            yield _sse("terminal", {"line": f"[ERROR] {payload}", "level": "error"})
-            yield _sse("error", {"message": payload})
+            yield _ev("terminal", {"line": f"[ERROR] {payload}", "level": "error"})
+            yield _ev("error", {"message": payload})
             return
 
         rec: dict[str, Any] = payload
         code = rec.get("code") or ""
         passes = stream_cb.get_code_passes()
-        # Snap the latest Code Pass cleanly to the final AST-extracted executable Python script
         if code:
             if passes:
                 passes[-1]["code"] = code
             else:
                 passes = [{"pass": 1, "code": code}]
-            yield _sse("code_replace", {"code": code, "pass": passes[-1]["pass"]})
+            yield _ev("code_replace", {"code": code, "pass": passes[-1]["pass"]})
 
-        # Terminal execution summary
         inv = rec.get("invariants") or {}
         toks = rec.get("tokens") or {}
-        yield _sse(
+        yield _ev(
             "terminal",
             {
                 "line": f"[{utc_now_iso()}] EXEC status={rec.get('status')} elapsed={rec.get('elapsed_s')}s tokens={toks.get('total_tokens', 0)}",
@@ -664,7 +671,7 @@ def stream_live_clean(
             },
         )
         if inv:
-            yield _sse(
+            yield _ev(
                 "terminal",
                 {
                     "line": f"[{utc_now_iso()}] INVARIANTS structure_ok={inv.get('structure_ok')} rows={inv.get('rows_in')}->{inv.get('rows_out')} cols_equal={inv.get('cols_equal')} index_equal={inv.get('index_equal')}",
@@ -672,9 +679,8 @@ def stream_live_clean(
                 },
             )
         if rec.get("error"):
-            yield _sse("terminal", {"line": f"[{utc_now_iso()}] SANDBOX_STDERR: {rec.get('error')}", "level": "error"})
+            yield _ev("terminal", {"line": f"[{utc_now_iso()}] SANDBOX_STDERR: {rec.get('error')}", "level": "error"})
 
-        # Stage 4: Cell-Level Diff + Optional Official UniClean Evaluation
         cleaned_csv_path = (rec.get("artifacts") or {}).get("cleaned_csv")
         diff_detail = {"total_changed": 0, "by_column": {}, "cell_diffs": [], "changed_row_indices": []}
         eval_metrics = None
@@ -691,7 +697,7 @@ def stream_live_clean(
                     if ev.get("score_ok"):
                         eval_metrics = ev.get("metrics")
                         col_diag = ev.get("column_diagnostics")
-                        yield _sse(
+                        yield _ev(
                             "terminal",
                             {
                                 "line": f"[{utc_now_iso()}] UNICLEAN EDR={eval_metrics.get('edr'):+.4f} Precision={eval_metrics.get('accuracy'):.4f} Recall={eval_metrics.get('recall'):.4f} FP={col_diag.get('total_fp')}",
@@ -699,9 +705,8 @@ def stream_live_clean(
                             },
                         )
                 except Exception as exc:
-                    yield _sse("terminal", {"line": f"[WARN] Official eval skipped: {exc}", "level": "warn"})
+                    yield _ev("terminal", {"line": f"[WARN] Official eval skipped: {exc}", "level": "warn"})
 
-        # Identify Guardrail-protected columns (columns touched 0 times when guardrails were active)
         protected_cols = []
         if any(m.memory_type == "GUARDRAIL" for m in selected_mems):
             for col, ckind in feats.get("col_kinds", {}).items():
@@ -713,7 +718,6 @@ def stream_live_clean(
                 ):
                     protected_cols.append({"col": col, "kind": ckind})
 
-        # Update adoption counts in live DB
         adoption = rec.get("memory_adoption") or {}
         for m in selected_mems:
             ad_info = adoption.get(m.memory_id) or {}
@@ -753,7 +757,7 @@ def stream_live_clean(
         append_web_run(final_record)
         saved_to_history = True
 
-        yield _sse("diff", {
+        yield _ev("diff", {
             "diff": diff_detail,
             "protected_cols": protected_cols,
             "metrics": eval_metrics,
@@ -762,10 +766,158 @@ def stream_live_clean(
             "ast_features": rec.get("ast_features"),
             "rows_after_preview": preview_after,
         })
-        yield _sse("complete", {"run_id": run_id, "record": final_record})
+        yield _ev("complete", {"run_id": run_id, "record": final_record})
 
     except Exception as exc:
-        yield _sse("error", {"message": f"{type(exc).__name__}: {exc}", "traceback": traceback.format_exc()[-1000:]})
+        yield _ev("error", {"message": f"{type(exc).__name__}: {exc}", "traceback": traceback.format_exc()[-1000:]})
+
+
+class _LiveCleanJob:
+    """Detached background cleaning job: survives tab switches, history browsing & reconnects."""
+
+    def __init__(self, job_id: str, dataset_id: str, use_memory: bool, max_rows: int | None) -> None:
+        self.job_id = job_id
+        self.dataset_id = dataset_id
+        self.use_memory = use_memory
+        self.max_rows = max_rows
+        self.model = config.MODEL
+        self.started_at = utc_now_iso()
+        self.t0 = time.time()
+        self.status = "running"
+        self.finished = False
+        self.stop_event = threading.Event()
+        self.cond = threading.Condition()
+        self.events: list[tuple[str, dict[str, Any]]] = []
+
+    def emit(self, name: str, data: dict[str, Any]) -> None:
+        with self.cond:
+            self.events.append((name, data))
+            if name == "complete":
+                self.status = str((data.get("record") or {}).get("status") or "ok")
+                self.finished = True
+            elif name == "stopped":
+                self.status = "stopped"
+                self.finished = True
+            elif name == "error":
+                self.status = "error"
+                self.finished = True
+            self.cond.notify_all()
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "job_id": self.job_id,
+            "dataset_id": self.dataset_id,
+            "use_memory": self.use_memory,
+            "model": self.model,
+            "status": self.status,
+            "finished": self.finished,
+            "started_at": self.started_at,
+            "elapsed_s": round(time.time() - self.t0, 1),
+            "event_count": len(self.events),
+        }
+
+
+_JOBS_LOCK = threading.Lock()
+_JOBS: dict[str, _LiveCleanJob] = {}
+
+
+def start_clean_job(*, dataset_id: str, use_memory: bool = True, max_rows: int | None = None) -> dict[str, Any]:
+    job_id = f"job_{dataset_id}_{uuid.uuid4().hex[:8]}"
+    job = _LiveCleanJob(job_id, dataset_id, use_memory, max_rows)
+    with _JOBS_LOCK:
+        # Keep only the 20 most recent finished jobs to bound memory
+        if len(_JOBS) > 20:
+            done_ids = [jid for jid, j in _JOBS.items() if j.finished]
+            for jid in done_ids[:-15]:
+                _JOBS.pop(jid, None)
+        _JOBS[job_id] = job
+
+    def _runner() -> None:
+        try:
+            for ev_name, ev_data in _iter_live_clean_events(
+                dataset_id=dataset_id,
+                use_memory=use_memory,
+                max_rows=max_rows,
+                stop_event=job.stop_event,
+            ):
+                job.emit(ev_name, ev_data)
+        except Exception as exc:
+            job.emit("error", {"message": f"{type(exc).__name__}: {exc}"})
+        finally:
+            with job.cond:
+                if not job.finished:
+                    job.finished = True
+                    if job.stop_event.is_set():
+                        job.status = "stopped"
+                    elif job.status == "running":
+                        job.status = "error"
+                job.cond.notify_all()
+
+    threading.Thread(target=_runner, daemon=True).start()
+    return job.summary()
+
+
+def stop_clean_job(job_id: str) -> dict[str, Any]:
+    with _JOBS_LOCK:
+        job = _JOBS.get(job_id)
+    if not job:
+        raise KeyError(f"Job not found: {job_id}")
+    job.stop_event.set()
+    return job.summary()
+
+
+def list_clean_jobs() -> dict[str, Any]:
+    with _JOBS_LOCK:
+        items = [j.summary() for j in reversed(list(_JOBS.values()))]
+    return {"jobs": items}
+
+
+def subscribe_clean_job(job_id: str, cursor: int = 0) -> Generator[str, None, None]:
+    """Stream events for a detached background job from `cursor`; disconnecting never stops the job."""
+    with _JOBS_LOCK:
+        job = _JOBS.get(job_id)
+    if not job:
+        yield _sse("error", {"message": f"后台任务 {job_id} 不存在或已过期"})
+        return
+
+    idx = max(0, cursor)
+    yield _sse("job_attached", {"job_id": job.job_id, "dataset_id": job.dataset_id, "status": job.status})
+    while True:
+        batch: list[tuple[str, dict[str, Any]]] = []
+        done_now = False
+        with job.cond:
+            if idx < len(job.events):
+                batch = job.events[idx:]
+                idx = len(job.events)
+            elif job.finished:
+                done_now = True
+            else:
+                job.cond.wait(timeout=1.0)
+                if idx < len(job.events):
+                    batch = job.events[idx:]
+                    idx = len(job.events)
+                elif job.finished:
+                    done_now = True
+
+        for ev_name, ev_data in batch:
+            yield _sse(ev_name, ev_data)
+        if done_now or (batch and batch[-1][0] in ("complete", "stopped", "error")):
+            break
+
+
+def stream_live_clean(
+    *,
+    dataset_id: str,
+    use_memory: bool = True,
+    max_rows: int | None = None,
+    job_id: str | None = None,
+    cursor: int = 0,
+) -> Generator[str, None, None]:
+    """Attach to an existing background job_id or start a new detached job and stream its SSE events."""
+    if not job_id:
+        info = start_clean_job(dataset_id=dataset_id, use_memory=use_memory, max_rows=max_rows)
+        job_id = info["job_id"]
+    yield from subscribe_clean_job(job_id, cursor=cursor)
 
 
 def list_history(limit: int = 80) -> dict[str, Any]:

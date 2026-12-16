@@ -38,6 +38,9 @@ import { StreamingMarkdown } from '../components/StreamingMarkdown';
 interface Props {
   planet: PlanetItem;
   replaySnapshot: RunSnapshot | null;
+  activeLiveJobId?: string | null;
+  onLiveJobStarted?: (jobId: string, planet: PlanetItem) => void;
+  onLiveJobEnded?: (jobId: string, status: string) => void;
   onBack: () => void;
   onOpenHistory: () => void;
   onJumpDistill: (runId: string) => void;
@@ -62,6 +65,9 @@ function explainFilterReason(raw: string): string {
 export const PlanetRoom: React.FC<Props> = ({
   planet,
   replaySnapshot,
+  activeLiveJobId = null,
+  onLiveJobStarted,
+  onLiveJobEnded,
   onBack,
   onOpenHistory,
   onJumpDistill,
@@ -108,6 +114,7 @@ export const PlanetRoom: React.FC<Props> = ({
   const [replayStep, setReplayStep] = useState<number>(5);
   const [replaySpeed, setReplaySpeed] = useState<number>(2);
   const esRef = useRef<EventSource | null>(null);
+  const jobIdRef = useRef<string | null>(null);
 
   const loadPlanet = async (forceLive = false) => {
     setLoading(true);
@@ -142,7 +149,14 @@ export const PlanetRoom: React.FC<Props> = ({
   };
 
   useEffect(() => {
+    // Always detach any previous SSE subscription when switching planet or entering replay (backend job stays alive!)
+    if (esRef.current) {
+      esRef.current.close();
+      esRef.current = null;
+    }
     if (replaySnapshot) {
+      setIsCleaning(false);
+      setLiveStage('历史重放');
       setReplayMode(true);
       setSnapshot(replaySnapshot);
       setLoading(false);
@@ -174,9 +188,24 @@ export const PlanetRoom: React.FC<Props> = ({
       return;
     }
     setReplayMode(false);
-    loadPlanet(false);
+    setIsCleaning(false);
+    setLiveStage('IDLE');
+    loadPlanet(false).then(async () => {
+      try {
+        const jRes = await api.listCleanJobs();
+        const match =
+          (activeLiveJobId && (jRes.jobs || []).find((j) => j.job_id === activeLiveJobId)) ||
+          (jRes.jobs || []).find((j) => j.dataset_id === planet.id && j.status === 'running');
+        if (match && (!match.finished || match.job_id === activeLiveJobId)) {
+          attachToJob(match.job_id);
+        }
+      } catch {
+        // ignore reconnect probe failures
+      }
+    });
     return () => {
       esRef.current?.close();
+      esRef.current = null;
     };
   }, [planet.id, replaySnapshot]);
 
@@ -202,20 +231,33 @@ export const PlanetRoom: React.FC<Props> = ({
       setReasoningText('');
     }
     if (replayStep >= 4) {
-      setTermLines([
-        { line: `[REPLAY] run_id=${snapshot.run_id} status=${snapshot.status} elapsed=${snapshot.elapsed_s}s`, level: 'success' },
+      const hasInv = typeof snapshot.invariants?.rows_in === 'number';
+      const lines: Array<{ line: string; level: string }> = [
         {
-          line: `[INVARIANTS] structure_ok=${snapshot.invariants?.structure_ok} rows=${snapshot.invariants?.rows_in}->${snapshot.invariants?.rows_out}`,
-          level: 'success',
+          line: `[REPLAY] run_id=${snapshot.run_id} status=${snapshot.status} model=${snapshot.model || '-'} elapsed=${snapshot.elapsed_s}s`,
+          level: snapshot.status === 'ok' ? 'success' : snapshot.status === 'stopped' ? 'warn' : 'error',
         },
-      ]);
+      ];
+      if (hasInv) {
+        lines.push({
+          line: `[INVARIANTS] structure_ok=${snapshot.invariants?.structure_ok} rows=${snapshot.invariants?.rows_in}->${snapshot.invariants?.rows_out}`,
+          level: snapshot.invariants?.structure_ok ? 'success' : 'error',
+        });
+      } else if (snapshot.error) {
+        lines.push({ line: `[NOTE] ${snapshot.error}`, level: 'warn' });
+      }
+      setTermLines(lines);
     } else {
       setTermLines([]);
     }
     if (replayStep >= 5) {
       setRowsAfter(snapshot.rows_after_preview || []);
-      setBotMood('happy');
-      setBotSpeech(`历史重放完成！共改动 ${snapshot.diff?.total_changed ?? 0} 个单元格，零结构破坏。`);
+      setBotMood(snapshot.status === 'ok' ? 'happy' : 'idle');
+      setBotSpeech(
+        snapshot.status === 'ok'
+          ? `历史重放完成！共改动 ${snapshot.diff?.total_changed ?? 0} 个单元格，零结构破坏。`
+          : `历史重放完成（状态：${snapshot.status}），可点击右侧「重跑」重新生成或核查思维链。`
+      );
     } else {
       setRowsAfter([]);
     }
@@ -254,32 +296,21 @@ export const PlanetRoom: React.FC<Props> = ({
     }
   };
 
-  const stopLiveClean = () => {
+  const attachToJob = (jobId: string) => {
     if (esRef.current) {
       esRef.current.close();
       esRef.current = null;
     }
-    setIsCleaning(false);
-    setLiveStage('已手动停止（已保留至历史）');
-    setBotMood('idle');
-    setBotSpeech('已暂停/中止本次生成！刚刚的思考轨迹与检索详情已自动存入「重放历史」，随时可重跑或查阅。');
-    setTermLines((prev) => [
-      ...prev,
-      { line: '[STOPPED] 用户已手动中止运行，部分推演与检索记录已自动写入重放历史。', level: 'warn' },
-    ]);
-  };
-
-  const startLiveClean = () => {
-    if (esRef.current) esRef.current.close();
+    jobIdRef.current = jobId;
     setReplayMode(false);
     setIsCleaning(true);
     setInspectorOpen(true);
     setBotMood('coding');
-    setBotSpeech('正在检索匹配的 GUARDRAIL / SKILL / PREFERENCE 记忆，并实时生成隔离沙箱清洗脚本...');
+    setBotSpeech('正在后台独立线程运行（切去历史或记忆工坊也不会中断），实时同步思维链与脚本...');
     setRetrieval(null);
     setThoughts([]);
     setReasoningText('');
-    setLiveStage('正在初始化流式通道...');
+    setLiveStage('已连接后台实时流...');
     setCodeText('');
     setCodePasses([]);
     setActivePass(1);
@@ -287,7 +318,7 @@ export const PlanetRoom: React.FC<Props> = ({
     setRowsAfter([]);
     setSnapshot(null);
 
-    const es = new EventSource(`/api/clean/stream?dataset_id=${encodeURIComponent(planet.id)}&use_memory=${useMemory}`);
+    const es = new EventSource(`/api/clean/stream?job_id=${encodeURIComponent(jobId)}&cursor=0`);
     esRef.current = es;
 
     es.addEventListener('status', (e) => {
@@ -365,21 +396,65 @@ export const PlanetRoom: React.FC<Props> = ({
       setBotSpeech(
         `净化完成！共精准修复 ${d.record?.diff?.total_changed ?? 0} 个单元格，结构不变量 100% 通过！你可以下载干净 CSV 或送去记忆工坊蒸馏。`
       );
+      onLiveJobEnded?.(jobId, d.record?.status || 'ok');
+      es.close();
+      esRef.current = null;
+    });
+    es.addEventListener('stopped', (e) => {
+      const d = JSON.parse((e as MessageEvent).data);
+      if (d.record) setSnapshot(d.record);
+      setIsCleaning(false);
+      setLiveStage('已手动停止（已保留至历史）');
+      setBotMood('idle');
+      setBotSpeech('已手动停止运行！刚刚的思维链、记忆检索与代码记录已存入「重放历史」。');
+      onLiveJobEnded?.(jobId, 'stopped');
       es.close();
       esRef.current = null;
     });
     es.addEventListener('error', (e) => {
       setIsCleaning(false);
+      setLiveStage('运行异常');
       setBotMood('alert');
+      onLiveJobEnded?.(jobId, 'error');
       try {
         const d = JSON.parse((e as MessageEvent).data);
         setBotSpeech(`执行遇到错误：${d.message}`);
       } catch {
-        setBotSpeech('流式连接中断，请检查后端日志或稍后重试。');
+        setBotSpeech('流式连接中断，后台任务若仍在运行可从顶部浮标重连。');
       }
       es.close();
       esRef.current = null;
     });
+  };
+
+  const stopLiveClean = async () => {
+    const jid = jobIdRef.current;
+    if (jid) {
+      try {
+        await api.stopCleanJob(jid);
+        setLiveStage('正在中止并保存至历史...');
+      } catch {
+        esRef.current?.close();
+        esRef.current = null;
+        setIsCleaning(false);
+        onLiveJobEnded?.(jid, 'stopped');
+      }
+    } else {
+      esRef.current?.close();
+      esRef.current = null;
+      setIsCleaning(false);
+    }
+  };
+
+  const startLiveClean = async () => {
+    try {
+      const job = await api.startCleanJob(planet.id, useMemory);
+      onLiveJobStarted?.(job.job_id, planet);
+      attachToJob(job.job_id);
+    } catch (e: any) {
+      setBotMood('alert');
+      setBotSpeech(`启动后台任务失败：${e.message}`);
+    }
   };
 
   const rowsBefore = data?.rows || [];
@@ -1142,17 +1217,28 @@ export const PlanetRoom: React.FC<Props> = ({
                       ))
                     )}
                   </div>
-                  {snapshot?.invariants && (
-                    <div className="px-4 py-2 bg-emerald-50 border-t border-emerald-200 flex items-center justify-between text-[11px] font-mono text-emerald-800">
+                  {snapshot?.invariants && typeof snapshot.invariants.rows_in === 'number' ? (
+                    <div
+                      className={`px-4 py-2 border-t flex items-center justify-between text-[11px] font-mono ${
+                        snapshot.invariants.structure_ok
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                      }`}
+                    >
                       <span className="flex items-center gap-1 font-bold">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> 硬结构不变量校验通过
+                        <CheckCircle2 className="w-3.5 h-3.5" />{' '}
+                        {snapshot.invariants.structure_ok ? '硬结构不变量校验通过' : '结构不变量校验异常'}
                       </span>
                       <span>
                         rows={snapshot.invariants.rows_out} · cols_equal={String(snapshot.invariants.cols_equal)} · index_equal=
                         {String(snapshot.invariants.index_equal)}
                       </span>
                     </div>
-                  )}
+                  ) : snapshot && !isCleaning && snapshot.status !== 'ok' ? (
+                    <div className="px-4 py-2 bg-amber-50 border-t border-amber-200 text-[11px] font-mono text-amber-800">
+                      ⏹ 该次运行状态：{snapshot.status}（尚未执行到沙箱最终结构验收阶段）
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </motion.div>

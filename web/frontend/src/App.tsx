@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BarChart3, Compass, History, RotateCcw, Settings2, ShieldAlert, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { BarChart3, CheckCircle2, Compass, History, Loader2, RotateCcw, Settings2, ShieldAlert, Sparkles } from 'lucide-react';
 import { api } from './lib/api';
 import type { PlanetItem, RunSnapshot, SecurityAlertPayload } from './lib/types';
 import { HistoryDrawer } from './components/HistoryDrawer';
@@ -30,6 +30,25 @@ export default function App() {
   const [securityAlert, setSecurityAlert] = useState<SecurityAlertPayload | null>(null);
   const [resetting, setResetting] = useState<boolean>(false);
   const [memoryKey, setMemoryKey] = useState<number>(0);
+
+  // Detached background live-cleaning job state (survives tab switches & history browsing!)
+  const [bgJob, setBgJob] = useState<{ jobId: string; planet: PlanetItem; status: string } | null>(null);
+
+  useEffect(() => {
+    if (!bgJob || bgJob.status !== 'running') return;
+    const iv = window.setInterval(() => {
+      api
+        .listCleanJobs()
+        .then((res) => {
+          const found = (res.jobs || []).find((j) => j.job_id === bgJob.jobId);
+          if (found && found.finished) {
+            setBgJob((prev) => (prev && prev.jobId === found.job_id ? { ...prev, status: found.status } : prev));
+          }
+        })
+        .catch(() => {});
+    }, 2500);
+    return () => window.clearInterval(iv);
+  }, [bgJob?.jobId, bgJob?.status]);
 
   const handleSelectHistory = async (runId: string) => {
     try {
@@ -71,6 +90,9 @@ export default function App() {
       setResetting(false);
     }
   };
+
+  const isViewingLiveBgJob =
+    !!bgJob && activeTab === 'explore' && activePlanet?.id === bgJob.planet.id && replaySnapshot === null;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
@@ -134,6 +156,30 @@ export default function App() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 shrink-0">
+          {bgJob && !isViewingLiveBgJob && (
+            <button
+              onClick={() => {
+                setReplaySnapshot(null);
+                setActivePlanet(bgJob.planet);
+                setActiveTab('explore');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition shadow-2xs ${
+                bgJob.status === 'running'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                  : 'bg-sky-50 border-sky-300 text-sky-800 hover:bg-sky-100'
+              }`}
+              title="后台清洗任务不中断，点击立刻切回实时推演界面"
+            >
+              {bgJob.status === 'running' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 text-sky-600" />
+              )}
+              <span>
+                {bgJob.status === 'running' ? `后台净化中 (${bgJob.planet.id})` : `后台净化已完成 (${bgJob.planet.id})`}
+              </span>
+            </button>
+          )}
           <button
             onClick={() => setSettingsOpen(true)}
             title="热切换模型 API / FreeLLMAPI 本地聚合网关"
@@ -174,6 +220,11 @@ export default function App() {
           <PlanetRoom
             planet={activePlanet}
             replaySnapshot={replaySnapshot}
+            activeLiveJobId={bgJob && bgJob.planet.id === activePlanet.id ? bgJob.jobId : null}
+            onLiveJobStarted={(jobId, pl) => setBgJob({ jobId, planet: pl, status: 'running' })}
+            onLiveJobEnded={(jobId, status) =>
+              setBgJob((prev) => (prev && prev.jobId === jobId ? { ...prev, status } : prev))
+            }
             onBack={() => {
               setActivePlanet(null);
               setReplaySnapshot(null);
