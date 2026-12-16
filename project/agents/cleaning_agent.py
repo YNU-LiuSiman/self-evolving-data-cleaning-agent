@@ -53,6 +53,8 @@ class CleaningAgent:
         memories: list[Memory] | None = None,
         data_profile: str | None = None,
         temperature: float | None = None,
+        streaming: bool = False,
+        extra_callbacks: list[Any] | None = None,
     ) -> dict[str, Any]:
         from ai_data_science_team.agents.data_cleaning_agent import make_data_cleaning_agent
 
@@ -66,11 +68,12 @@ class CleaningAgent:
 
         counter = TokenCounter()
         cb = build_token_callback(counter)
+        callbacks = [cb, *(extra_callbacks or [])]
 
         # Keep summary_max_chars tight (1200) since Tier 2 already gives a rich read-only profile;
         # this cuts prompt_tokens by ~75% compared to upstream defaults.
         agent = make_data_cleaning_agent(
-            config.make_llm(max_tokens=config.CODE_MAX_TOKENS, temperature=eff_temp),
+            config.make_llm(max_tokens=config.CODE_MAX_TOKENS, temperature=eff_temp, streaming=streaming),
             log=False,
             bypass_recommended_steps=True,
             bypass_explain_code=True,
@@ -113,7 +116,7 @@ class CleaningAgent:
                     "max_retries": self.max_retries,
                     "retry_count": 0,
                 },
-                config={"callbacks": [cb]},
+                config={"callbacks": callbacks},
             )
             error = res.get("data_cleaner_error")
             code = res.get("data_cleaner_function") or ""

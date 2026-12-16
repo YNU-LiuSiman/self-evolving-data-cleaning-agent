@@ -74,15 +74,20 @@ def make_llm(
     max_tokens: int | None = None,
     reasoning_effort: str | None = None,
     temperature: float | None = None,
+    streaming: bool = False,
 ) -> Any:
-    """Create a configured ChatOpenAI instance for OpenAI-Next."""
+    """Create a configured ChatOpenAI instance (supports streaming with usage telemetry)."""
     from langchain_openai import ChatOpenAI
 
     eff = REASONING_EFFORT if reasoning_effort is None else reasoning_effort
     temp = TEMPERATURE if temperature is None else float(temperature)
     extra: dict[str, Any] = {}
-    if eff and eff.lower() not in ("default", "none", "unset"):
+    # Only send OpenAI reasoning_effort when explicitly requested or using default openai-next endpoint,
+    # since some third-party OpenAI-compatible gateways (e.g. NVIDIA NIM / Ollama) reject or stall on it.
+    if (reasoning_effort is not None or "openai-next.com" in BASE_URL) and eff and eff.lower() not in ("default", "none", "unset"):
         extra["reasoning_effort"] = eff
+    if streaming:
+        extra["stream_usage"] = True
 
     return ChatOpenAI(
         model=MODEL,
@@ -92,6 +97,7 @@ def make_llm(
         max_tokens=max_tokens or CODE_MAX_TOKENS,
         timeout=REQUEST_TIMEOUT,
         max_retries=3,
+        streaming=streaming,
         **extra,
     )
 

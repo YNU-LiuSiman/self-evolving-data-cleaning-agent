@@ -74,10 +74,16 @@ export const PlanetRoom: React.FC<Props> = ({
   // Live SSE / Replay state
   const [retrieval, setRetrieval] = useState<RetrievalPayload | null>(null);
   const [thoughts, setThoughts] = useState<string[]>([]);
+  const [reasoningText, setReasoningText] = useState<string>('');
+  const [liveStage, setLiveStage] = useState<string>('IDLE');
   const [codeText, setCodeText] = useState<string>('');
   const [termLines, setTermLines] = useState<Array<{ line: string; level: string }>>([]);
   const [rowsAfter, setRowsAfter] = useState<Array<Record<string, string>>>([]);
   const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
+
+  const reasonBoxRef = useRef<HTMLDivElement | null>(null);
+  const codeBoxRef = useRef<HTMLDivElement | null>(null);
+  const termBoxRef = useRef<HTMLDivElement | null>(null);
 
   // Replay scrubber
   const [replayMode, setReplayMode] = useState<boolean>(false);
@@ -100,6 +106,8 @@ export const PlanetRoom: React.FC<Props> = ({
       setCodeText('');
       setTermLines([]);
       setThoughts([]);
+      setReasoningText('');
+      setLiveStage('IDLE');
       setBotMood('idle');
       const issueCount = res.health.issues.length;
       setBotSpeech(
@@ -228,6 +236,8 @@ export const PlanetRoom: React.FC<Props> = ({
     setBotSpeech('正在检索匹配的 GUARDRAIL / SKILL / PREFERENCE 记忆，并实时生成隔离沙箱清洗脚本...');
     setRetrieval(null);
     setThoughts([]);
+    setReasoningText('');
+    setLiveStage('正在初始化流式通道...');
     setCodeText('');
     setTermLines([]);
     setRowsAfter([]);
@@ -236,22 +246,45 @@ export const PlanetRoom: React.FC<Props> = ({
     const es = new EventSource(`/api/clean/stream?dataset_id=${encodeURIComponent(planet.id)}&use_memory=${useMemory}`);
     esRef.current = es;
 
+    es.addEventListener('status', (e) => {
+      const d = JSON.parse((e as MessageEvent).data);
+      if (d.message) setLiveStage(d.message);
+    });
     es.addEventListener('retrieval', (e) => {
       const d = JSON.parse((e as MessageEvent).data);
       setRetrieval(d);
-      setBotSpeech(`已召回 ${d.selected?.length || 0} 条高匹配记忆，正在编写安全 pandas 脚本...`);
+      setBotSpeech(`已召回 ${d.selected?.length || 0} 条高匹配记忆，正在流式推理解析并编写安全 pandas 脚本...`);
     });
     es.addEventListener('thinking', (e) => {
       const d = JSON.parse((e as MessageEvent).data);
       setThoughts((prev) => [...prev, d.text]);
     });
+    es.addEventListener('reasoning_chunk', (e) => {
+      const d = JSON.parse((e as MessageEvent).data);
+      setLiveStage('AI 思维链实时推演中...');
+      setReasoningText((prev) => prev + d.chunk);
+      requestAnimationFrame(() => {
+        if (reasonBoxRef.current) reasonBoxRef.current.scrollTop = reasonBoxRef.current.scrollHeight;
+      });
+    });
     es.addEventListener('code_chunk', (e) => {
       const d = JSON.parse((e as MessageEvent).data);
+      setLiveStage('正在流式输出 data_cleaner.py...');
       setCodeText((prev) => prev + d.chunk);
+      requestAnimationFrame(() => {
+        if (codeBoxRef.current) codeBoxRef.current.scrollTop = codeBoxRef.current.scrollHeight;
+      });
+    });
+    es.addEventListener('code_replace', (e) => {
+      const d = JSON.parse((e as MessageEvent).data);
+      if (d.code) setCodeText(d.code);
     });
     es.addEventListener('terminal', (e) => {
       const d = JSON.parse((e as MessageEvent).data);
       setTermLines((prev) => [...prev, d]);
+      requestAnimationFrame(() => {
+        if (termBoxRef.current) termBoxRef.current.scrollTop = termBoxRef.current.scrollHeight;
+      });
     });
     es.addEventListener('diff', (e) => {
       const d = JSON.parse((e as MessageEvent).data);
@@ -261,6 +294,7 @@ export const PlanetRoom: React.FC<Props> = ({
       const d = JSON.parse((e as MessageEvent).data);
       setSnapshot(d.record);
       setIsCleaning(false);
+      setLiveStage('执行完成');
       setBotMood('happy');
       setBotSpeech(
         `净化完成！共精准修复 ${d.record?.diff?.total_changed ?? 0} 个单元格，结构不变量 100% 通过！你可以下载干净 CSV 或送去记忆工坊蒸馏。`
@@ -736,6 +770,12 @@ export const PlanetRoom: React.FC<Props> = ({
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <Code2 className="w-4 h-4 text-sky-600" /> AI 思考透视 · 检索漏斗 · 生成脚本与隔离沙箱终端
+                    {isCleaning && (
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                        {liveStage}
+                      </span>
+                    )}
                   </h3>
                   <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                     完整透明执行轨迹（Zero Silent Fallback · os/sys/net LOCKED）
@@ -789,20 +829,47 @@ export const PlanetRoom: React.FC<Props> = ({
                   )}
                 </div>
 
-                {/* 2. Streaming Thoughts & Generated Python Script */}
+                {/* 2. Live Reasoning / Thinking Stream */}
+                {(reasoningText || thoughts.length > 0 || isCleaning) && (
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 overflow-hidden">
+                    <div className="px-4 py-2 bg-indigo-50 border-b border-indigo-200/80 flex items-center justify-between text-xs font-bold text-indigo-950">
+                      <span className="flex items-center gap-1.5">
+                        🧠 AI 实时思维链（Reasoning Stream）
+                      </span>
+                      <span className="font-mono text-[10.5px] font-normal text-indigo-700">
+                        {reasoningText ? `${reasoningText.length} chars` : isCleaning ? liveStage : 'READY'}
+                      </span>
+                    </div>
+                    {thoughts.length > 0 && (
+                      <div className="px-4 py-2 bg-sky-50/70 border-b border-sky-100 space-y-1 text-[11.5px] text-sky-900">
+                        {thoughts.map((t, i) => (
+                          <div key={i}>• {t}</div>
+                        ))}
+                      </div>
+                    )}
+                    <div
+                      ref={reasonBoxRef}
+                      className="px-4 py-3 max-h-48 overflow-y-auto font-mono text-[11.5px] leading-relaxed text-slate-700 whitespace-pre-wrap"
+                    >
+                      {reasoningText ? (
+                        <>
+                          {reasoningText}
+                          {isCleaning && <span className="inline-block w-1.5 h-3.5 bg-indigo-600 ml-0.5 animate-pulse align-middle" />}
+                        </>
+                      ) : isCleaning ? (
+                        <span className="text-indigo-600/80">正在等待模型返回思维链 / 流式 token（若模型非 CoT 推理型，将直接输出下方脚本）...</span>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. Generated Python Script (Live Streaming) */}
                 <div className="rounded-xl border border-slate-200 overflow-hidden">
                   <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-mono font-bold text-slate-800">
                     <span>data_cleaner.py（AI 流式合成脚本）</span>
                     <span className="text-slate-400 font-normal">{codeText ? `${codeText.split('\n').length} lines` : 'IDLE'}</span>
                   </div>
-                  {thoughts.length > 0 && (
-                    <div className="px-4 py-2.5 bg-sky-50/70 border-b border-sky-100 space-y-1 text-xs text-sky-900">
-                      {thoughts.map((t, i) => (
-                        <div key={i}>• {t}</div>
-                      ))}
-                    </div>
-                  )}
-                  <div className="p-3.5 bg-[#0F172A] text-slate-100 font-mono text-[11.5px] leading-relaxed max-h-72 overflow-auto">
+                  <div ref={codeBoxRef} className="p-3.5 bg-[#0F172A] text-slate-100 font-mono text-[11.5px] leading-relaxed max-h-72 overflow-auto">
                     {codeText ? (
                       codeText.split('\n').map((ln, idx) => (
                         <div
@@ -812,7 +879,7 @@ export const PlanetRoom: React.FC<Props> = ({
                           }`}
                         >
                           <span className="w-6 text-right text-slate-500 select-none">{idx + 1}</span>
-                          <span className="whitespace-pre">{ln}</span>
+                          <span className="whitespace-pre-wrap break-all">{ln}</span>
                         </div>
                       ))
                     ) : (
@@ -821,7 +888,7 @@ export const PlanetRoom: React.FC<Props> = ({
                   </div>
                 </div>
 
-                {/* 3. Isolated Sandbox Terminal */}
+                {/* 4. Isolated Sandbox Terminal */}
                 <div className="rounded-xl border border-slate-200 overflow-hidden">
                   <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-mono font-bold text-slate-800">
                     <span className="flex items-center gap-1.5">
@@ -831,7 +898,7 @@ export const PlanetRoom: React.FC<Props> = ({
                       <Lock className="w-3 h-3" /> os/sys/net LOCKED
                     </span>
                   </div>
-                  <div className="p-3.5 bg-[#0B1120] font-mono text-[11px] space-y-1 max-h-52 overflow-auto">
+                  <div ref={termBoxRef} className="p-3.5 bg-[#0B1120] font-mono text-[11px] space-y-1 max-h-52 overflow-auto">
                     {termLines.length === 0 ? (
                       <div className="text-slate-400">$ sandbox ready — awaiting execution...</div>
                     ) : (

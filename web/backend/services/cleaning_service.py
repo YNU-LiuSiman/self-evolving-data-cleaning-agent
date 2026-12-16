@@ -234,6 +234,174 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
 
 
+def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
+    """LangChain/LangGraph callback forwarding real reasoning tokens, code tokens & node phases via SSE."""
+    from langchain_core.callbacks import BaseCallbackHandler
+
+    class _LiveStreamCallback(BaseCallbackHandler):
+        def __init__(self) -> None:
+            self.llm_start_t = 0.0
+            self.first_token_t = 0.0
+            self.token_count = 0
+            self.reason_tokens = 0
+            self.code_tokens = 0
+            self.in_think_tag = False
+            self._r_buf: list[str] = []
+            self._c_buf: list[str] = []
+            self._last_flush = time.time()
+            self._seen_nodes: set[str] = set()
+            self._llm_calls = 0
+
+        def _flush(self, force: bool = False) -> None:
+            now = time.time()
+            if not force and (now - self._last_flush) < 0.04 and len(self._r_buf) < 8 and len(self._c_buf) < 8:
+                return
+            if self._r_buf:
+                event_q.put(("reasoning_chunk", {"chunk": "".join(self._r_buf)}))
+                self._r_buf.clear()
+            if self._c_buf:
+                event_q.put(("code_chunk", {"chunk": "".join(self._c_buf)}))
+                self._c_buf.clear()
+            self._last_flush = now
+
+        def on_chain_start(self, serialized: dict[str, Any], inputs: dict[str, Any], **kwargs: Any) -> None:
+            meta = kwargs.get("metadata") or {}
+            node = meta.get("langgraph_node") or ""
+            if not node or node in self._seen_nodes and node != "fix_data_cleaner_code":
+                return
+            self._seen_nodes.add(node)
+            labels = {
+                "recommend_cleaning_steps": "正在分析表结构并规划清洗步骤",
+                "create_data_cleaner_code": "正在调用 LLM 合成隔离沙箱清洗脚本",
+                "execute_data_cleaner_code": "正在隔离式子进程沙箱中执行生成脚本",
+                "fix_data_cleaner_code": "沙箱校验发现异常，正在调用 LLM 自动修复脚本",
+                "explain_data_cleaner_code": "正在生成清洗结果说明",
+            }
+            desc = labels.get(node, f"执行节点 {node}")
+            event_q.put(("status", {"stage": node, "message": desc}))
+            event_q.put(("terminal", {"line": f"[{utc_now_iso()}] GRAPH ▶ {node}: {desc}", "level": "info"}))
+            if node == "execute_data_cleaner_code":
+                event_q.put(("thinking", {"step": 99, "text": "脚本生成完毕，已送入隔离式子进程沙箱执行并核验结构不变量..."}))
+
+        def on_llm_start(self, serialized: dict[str, Any], prompts: list[str], **kwargs: Any) -> None:
+            self._llm_calls += 1
+            if self._llm_calls > 1:
+                event_q.put(("reasoning_chunk", {"chunk": f"\n\n--- [第 {self._llm_calls} 次推理 / 沙箱错误自动修复] ---\n"}))
+                event_q.put(("code_chunk", {"chunk": f"\n\n# --- [第 {self._llm_calls} 次脚本生成 / 自动修复] ---\n"}))
+            self.llm_start_t = time.time()
+            self.first_token_t = 0.0
+            self.token_count = 0
+            self.reason_tokens = 0
+            self.code_tokens = 0
+            self.in_think_tag = False
+            event_q.put((
+                "terminal",
+                {
+                    "line": f"[{utc_now_iso()}] STREAM_REQ → {config.BASE_URL} (model={config.MODEL})",
+                    "level": "info",
+                },
+            ))
+
+        def on_llm_new_token(self, token: str | list[Any], *, chunk: Any = None, **kwargs: Any) -> None:
+            # 1. Extract dedicated reasoning_content (NVIDIA NIM / DeepSeek / OpenRouter / FreeLLMAPI)
+            r_text = ""
+            if chunk is not None:
+                msg = getattr(chunk, "message", None)
+                if msg is not None:
+                    add_kw = getattr(msg, "additional_kwargs", None) or {}
+                    r_text = str(add_kw.get("reasoning_content") or add_kw.get("reasoning") or "")
+
+            c_text = ""
+            if isinstance(token, str):
+                c_text = token
+            elif isinstance(token, list):
+                for part in token:
+                    if isinstance(part, dict):
+                        if part.get("type") in ("reasoning", "thinking"):
+                            r_text += str(part.get("thinking") or part.get("text") or "")
+                        else:
+                            c_text += str(part.get("text") or "")
+                    elif isinstance(part, str):
+                        c_text += part
+
+            # 2. Split inline <think>...</think> tags if embedded directly in content tokens
+            if c_text:
+                if "<think>" in c_text:
+                    before, rest = c_text.split("<think>", 1)
+                    c_text = before
+                    self.in_think_tag = True
+                    r_text += rest
+                if "</think>" in c_text and self.in_think_tag:
+                    think_part, after = c_text.split("</think>", 1)
+                    r_text += think_part
+                    c_text = after
+                    self.in_think_tag = False
+                elif "</think>" in r_text:
+                    think_part, after = r_text.split("</think>", 1)
+                    r_text = think_part
+                    c_text = after + c_text
+                    self.in_think_tag = False
+                elif self.in_think_tag:
+                    r_text += c_text
+                    c_text = ""
+
+            if not r_text and not c_text:
+                return
+
+            now = time.time()
+            if self.first_token_t == 0.0:
+                self.first_token_t = now
+                ttft = now - (self.llm_start_t or now)
+                event_q.put((
+                    "terminal",
+                    {
+                        "line": f"[{utc_now_iso()}] STREAM_FIRST_TOKEN TTFT={ttft:.2f}s — 实时输出开始",
+                        "level": "success",
+                    },
+                ))
+
+            self.token_count += 1
+            if r_text:
+                self.reason_tokens += 1
+                self._r_buf.append(r_text)
+            if c_text:
+                self.code_tokens += 1
+                self._c_buf.append(c_text)
+
+            self._flush(force=("\n" in r_text or "\n" in c_text))
+
+            if self.token_count % 80 == 0:
+                dt = max(0.1, now - self.first_token_t)
+                tps = self.token_count / dt
+                event_q.put((
+                    "terminal",
+                    {
+                        "line": f"[{utc_now_iso()}] STREAM +{self.token_count} chunks (think={self.reason_tokens}, code={self.code_tokens}, {tps:.1f} tok/s)",
+                        "level": "muted",
+                    },
+                ))
+
+        def on_llm_end(self, response: Any, **kwargs: Any) -> None:
+            self._flush(force=True)
+            dt = max(0.01, time.time() - (self.llm_start_t or time.time()))
+            event_q.put((
+                "terminal",
+                {
+                    "line": f"[{utc_now_iso()}] STREAM_DONE total_chunks={self.token_count} (think={self.reason_tokens}, code={self.code_tokens}) elapsed={dt:.2f}s",
+                    "level": "success",
+                },
+            ))
+
+        def on_llm_error(self, error: BaseException, **kwargs: Any) -> None:
+            self._flush(force=True)
+            event_q.put((
+                "terminal",
+                {"line": f"[{utc_now_iso()}] LLM_ERROR {type(error).__name__}: {error}", "level": "error"},
+            ))
+
+    return _LiveStreamCallback()
+
+
 def stream_live_clean(
     *,
     dataset_id: str,
@@ -331,7 +499,12 @@ def stream_live_clean(
         )
         yield _sse("status", {"stage": "codegen", "message": "Cleaning Agent 正在流式推理并合成安全 pandas 清洗脚本..."})
 
-        result_q: queue.Queue[tuple[str, Any]] = queue.Queue()
+        event_q: queue.Queue[tuple[str, Any]] = queue.Queue()
+        stream_cb = _build_live_stream_callback(event_q)
+
+        # Emit real upfront contract & retrieval context immediately (never fabricated mid-run!)
+        yield _sse("thinking", {"step": 1, "text": f"Tier-1 契约锁定 + Tier-2 画像完成：{feats['rows']} 行 × {feats['cols']} 列，列类型 {list(feats['kind_counts'].keys())}。"})
+        yield _sse("thinking", {"step": 2, "text": f"Tier-3 记忆注入：{len(selected_mems)} 条验证记忆已进入上下文，正在实时流式请求 {config.MODEL}..."})
 
         def _worker() -> None:
             try:
@@ -345,31 +518,46 @@ def stream_live_clean(
                     memories=selected_mems,
                     data_profile=profile_txt,
                     temperature=config.TEMPERATURE,
+                    streaming=True,
+                    extra_callbacks=[stream_cb],
                 )
-                result_q.put(("ok", rec))
+                event_q.put(("__done__", ("ok", rec)))
             except Exception as exc:
-                result_q.put(("err", f"{type(exc).__name__}: {exc}\n{traceback.format_exc()[-1000:]}"))
+                event_q.put(("__done__", ("err", f"{type(exc).__name__}: {exc}\n{traceback.format_exc()[-1000:]}")))
 
         th = threading.Thread(target=_worker, daemon=True)
         th.start()
 
-        tick = 0
-        thought_steps = [
-            "Tier-1 契约锁定：严禁删行/删列/重命名/重排索引，严禁静默兜底回退。",
-            f"Tier-2 脏表扫描完成：{feats['rows']} 行 × {feats['cols']} 列，检测到列类型 {list(feats['kind_counts'].keys())}。",
-            f"Tier-3 记忆注入：{len(selected_mems)} 条验证记忆已进入顾问上下文，正在逐条评估适用性与禁忌条件...",
-            "正在合成 data_cleaner(data_raw) 原生 pandas 脚本并附加 # MEM_DECISION 审计声明...",
-            "脚本生成完成，正在推送至隔离式子进程沙箱执行并校验结构不变量...",
-        ]
-        while th.is_alive():
-            if tick < len(thought_steps):
-                yield _sse("thinking", {"step": tick + 1, "text": thought_steps[tick]})
-            elif tick % 3 == 0:
-                yield _sse("terminal", {"line": f"[{utc_now_iso()}] ... awaiting LLM / isolated sandbox execution ({tick * 2}s)", "level": "muted"})
-            tick += 1
-            th.join(timeout=2.0)
+        kind, payload = "err", "Worker terminated unexpectedly"
+        idle_s = 0
+        while True:
+            try:
+                ev_name, ev_data = event_q.get(timeout=1.0)
+                idle_s = 0
+                if ev_name == "__done__":
+                    kind, payload = ev_data
+                    break
+                yield _sse(ev_name, ev_data)
+            except queue.Empty:
+                if not th.is_alive():
+                    while not event_q.empty():
+                        ev_name, ev_data = event_q.get_nowait()
+                        if ev_name == "__done__":
+                            kind, payload = ev_data
+                        else:
+                            yield _sse(ev_name, ev_data)
+                    break
+                idle_s += 1
+                if idle_s % 10 == 0:
+                    yield _sse(
+                        "terminal",
+                        {
+                            "line": f"[{utc_now_iso()}] ... waiting for upstream response / sandbox ({idle_s}s quiet)",
+                            "level": "muted",
+                        },
+                    )
 
-        kind, payload = result_q.get()
+        th.join(timeout=2.0)
         if kind == "err":
             yield _sse("terminal", {"line": f"[ERROR] {payload}", "level": "error"})
             yield _sse("error", {"message": payload})
@@ -377,14 +565,9 @@ def stream_live_clean(
 
         rec: dict[str, Any] = payload
         code = rec.get("code") or ""
-
-        # Stream generated code lines cleanly to the side-by-side Code Workbench
-        lines = code.splitlines()
-        chunk_size = 6
-        for i in range(0, len(lines), chunk_size):
-            chunk = "\n".join(lines[i : i + chunk_size])
-            yield _sse("code_chunk", {"chunk": chunk + ("\n" if i + chunk_size < len(lines) else ""), "line_start": i + 1})
-            time.sleep(0.03)
+        # Snap the Code Workbench cleanly to the final AST-extracted executable Python script
+        if code:
+            yield _sse("code_replace", {"code": code})
 
         # Terminal execution summary
         inv = rec.get("invariants") or {}
