@@ -29,6 +29,7 @@ import type {
 } from '../lib/types';
 import { CleanBotMascot, type BotMood } from '../components/CleanBotMascot';
 import { DomainChart } from '../components/DomainChart';
+import { StreamingMarkdown } from '../components/StreamingMarkdown';
 
 interface Props {
   planet: PlanetItem;
@@ -75,6 +76,7 @@ export const PlanetRoom: React.FC<Props> = ({
   const [retrieval, setRetrieval] = useState<RetrievalPayload | null>(null);
   const [thoughts, setThoughts] = useState<string[]>([]);
   const [reasoningText, setReasoningText] = useState<string>('');
+  const [rawReasoning, setRawReasoning] = useState<boolean>(false);
   const [liveStage, setLiveStage] = useState<string>('IDLE');
   const [codeText, setCodeText] = useState<string>('');
   const [termLines, setTermLines] = useState<Array<{ line: string; level: string }>>([]);
@@ -831,14 +833,23 @@ export const PlanetRoom: React.FC<Props> = ({
 
                 {/* 2. Live Reasoning / Thinking Stream */}
                 {(reasoningText || thoughts.length > 0 || isCleaning) && (
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 overflow-hidden">
-                    <div className="px-4 py-2 bg-indigo-50 border-b border-indigo-200/80 flex items-center justify-between text-xs font-bold text-indigo-950">
+                  <div className="rounded-xl border border-indigo-200 bg-white overflow-hidden shadow-2xs">
+                    <div className="px-4 py-2 bg-indigo-50/90 border-b border-indigo-200/80 flex items-center justify-between text-xs font-bold text-indigo-950">
                       <span className="flex items-center gap-1.5">
                         🧠 AI 实时思维链（Reasoning Stream）
                       </span>
-                      <span className="font-mono text-[10.5px] font-normal text-indigo-700">
-                        {reasoningText ? `${reasoningText.length} chars` : isCleaning ? liveStage : 'READY'}
-                      </span>
+                      <div className="flex items-center gap-2 font-mono text-[10.5px] font-normal text-indigo-700">
+                        <span>{reasoningText ? `${reasoningText.length} chars` : isCleaning ? liveStage : 'READY'}</span>
+                        {reasoningText && (
+                          <button
+                            type="button"
+                            onClick={() => setRawReasoning((r) => !r)}
+                            className="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[10px] font-sans"
+                          >
+                            {rawReasoning ? 'Markdown 排版' : '查看原文'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                     {thoughts.length > 0 && (
                       <div className="px-4 py-2 bg-sky-50/70 border-b border-sky-100 space-y-1 text-[11.5px] text-sky-900">
@@ -847,17 +858,15 @@ export const PlanetRoom: React.FC<Props> = ({
                         ))}
                       </div>
                     )}
-                    <div
-                      ref={reasonBoxRef}
-                      className="px-4 py-3 max-h-48 overflow-y-auto font-mono text-[11.5px] leading-relaxed text-slate-700 whitespace-pre-wrap"
-                    >
+                    <div ref={reasonBoxRef} className="px-4 py-3 max-h-60 overflow-y-auto bg-white">
                       {reasoningText ? (
-                        <>
-                          {reasoningText}
-                          {isCleaning && <span className="inline-block w-1.5 h-3.5 bg-indigo-600 ml-0.5 animate-pulse align-middle" />}
-                        </>
+                        rawReasoning ? (
+                          <pre className="font-mono text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap">{reasoningText}</pre>
+                        ) : (
+                          <StreamingMarkdown text={reasoningText} streaming={isCleaning} />
+                        )
                       ) : isCleaning ? (
-                        <span className="text-indigo-600/80">正在等待模型返回思维链 / 流式 token（若模型非 CoT 推理型，将直接输出下方脚本）...</span>
+                        <span className="text-xs text-indigo-600/80">正在等待模型返回思维链 / 流式 token（若模型非 CoT 推理型，将直接输出下方脚本）...</span>
                       ) : null}
                     </div>
                   </div>
@@ -871,17 +880,21 @@ export const PlanetRoom: React.FC<Props> = ({
                   </div>
                   <div ref={codeBoxRef} className="p-3.5 bg-[#0F172A] text-slate-100 font-mono text-[11.5px] leading-relaxed max-h-72 overflow-auto">
                     {codeText ? (
-                      codeText.split('\n').map((ln, idx) => (
-                        <div
-                          key={idx}
-                          className={`flex gap-3 px-1.5 rounded ${
-                            ln.includes('# MEM_DECISION') ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : ''
-                          }`}
-                        >
-                          <span className="w-6 text-right text-slate-500 select-none">{idx + 1}</span>
-                          <span className="whitespace-pre-wrap break-all">{ln}</span>
-                        </div>
-                      ))
+                      codeText
+                        .replace(/^```(?:python)?\s*\n?/i, '')
+                        .replace(/\n?```\s*$/i, '')
+                        .split('\n')
+                        .map((ln, idx) => (
+                          <div
+                            key={idx}
+                            className={`flex gap-3 px-1.5 rounded ${
+                              ln.includes('# MEM_DECISION') ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : ''
+                            }`}
+                          >
+                            <span className="w-6 text-right text-slate-500 select-none">{idx + 1}</span>
+                            <span className="whitespace-pre-wrap break-all">{ln}</span>
+                          </div>
+                        ))
                     ) : (
                       <span className="text-slate-400"># 点击「召唤 CleanBot 开始净化」查看实时代码流...</span>
                     )}
