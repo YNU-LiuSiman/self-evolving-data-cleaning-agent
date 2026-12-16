@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowDown,
   ArrowLeft,
   Check,
   CheckCircle2,
@@ -107,6 +108,39 @@ export const PlanetRoom: React.FC<Props> = ({
   const reasonBoxRef = useRef<HTMLDivElement | null>(null);
   const codeBoxRef = useRef<HTMLDivElement | null>(null);
   const termBoxRef = useRef<HTMLDivElement | null>(null);
+
+  // Smart auto-follow flags: dragging up unlocks scrolling; clicking "Jump to latest" re-pins
+  const [reasonFollow, setReasonFollow] = useState<boolean>(true);
+  const [codeFollow, setCodeFollow] = useState<boolean>(true);
+  const [termFollow, setTermFollow] = useState<boolean>(true);
+  const reasonFollowRef = useRef<boolean>(true);
+  const codeFollowRef = useRef<boolean>(true);
+  const termFollowRef = useRef<boolean>(true);
+
+  const onBoxScroll = (
+    el: HTMLDivElement | null,
+    ref: React.MutableRefObject<boolean>,
+    setFlag: React.Dispatch<React.SetStateAction<boolean>>
+  ) => {
+    if (!el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 28;
+    if (ref.current !== nearBottom) {
+      ref.current = nearBottom;
+      setFlag(nearBottom);
+    }
+  };
+
+  const jumpToBottom = (
+    el: HTMLDivElement | null,
+    ref: React.MutableRefObject<boolean>,
+    setFlag: React.Dispatch<React.SetStateAction<boolean>>
+  ) => {
+    ref.current = true;
+    setFlag(true);
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
+  };
 
   // Replay scrubber
   const [replayMode, setReplayMode] = useState<boolean>(false);
@@ -317,6 +351,12 @@ export const PlanetRoom: React.FC<Props> = ({
     setTermLines([]);
     setRowsAfter([]);
     setSnapshot(null);
+    reasonFollowRef.current = true;
+    codeFollowRef.current = true;
+    termFollowRef.current = true;
+    setReasonFollow(true);
+    setCodeFollow(true);
+    setTermFollow(true);
 
     const es = new EventSource(`/api/clean/stream?job_id=${encodeURIComponent(jobId)}&cursor=0`);
     esRef.current = es;
@@ -339,7 +379,9 @@ export const PlanetRoom: React.FC<Props> = ({
       setLiveStage('AI 思维链实时推演中...');
       setReasoningText((prev) => prev + d.chunk);
       requestAnimationFrame(() => {
-        if (reasonBoxRef.current) reasonBoxRef.current.scrollTop = reasonBoxRef.current.scrollHeight;
+        if (reasonFollowRef.current && reasonBoxRef.current) {
+          reasonBoxRef.current.scrollTop = reasonBoxRef.current.scrollHeight;
+        }
       });
     });
     es.addEventListener('code_pass', (e) => {
@@ -360,7 +402,9 @@ export const PlanetRoom: React.FC<Props> = ({
       });
       setActivePass(pno);
       requestAnimationFrame(() => {
-        if (codeBoxRef.current) codeBoxRef.current.scrollTop = codeBoxRef.current.scrollHeight;
+        if (codeFollowRef.current && codeBoxRef.current) {
+          codeBoxRef.current.scrollTop = codeBoxRef.current.scrollHeight;
+        }
       });
     });
     es.addEventListener('code_replace', (e) => {
@@ -380,7 +424,9 @@ export const PlanetRoom: React.FC<Props> = ({
       const d = JSON.parse((e as MessageEvent).data);
       setTermLines((prev) => [...prev, d]);
       requestAnimationFrame(() => {
-        if (termBoxRef.current) termBoxRef.current.scrollTop = termBoxRef.current.scrollHeight;
+        if (termFollowRef.current && termBoxRef.current) {
+          termBoxRef.current.scrollTop = termBoxRef.current.scrollHeight;
+        }
       });
     });
     es.addEventListener('diff', (e) => {
@@ -1073,6 +1119,15 @@ export const PlanetRoom: React.FC<Props> = ({
                       </span>
                       <div className="flex items-center gap-2 font-mono text-[10.5px] font-normal text-indigo-700">
                         <span>{reasoningText ? `${reasoningText.length} chars` : isCleaning ? liveStage : 'READY'}</span>
+                        {reasoningText && !reasonFollow && (
+                          <button
+                            type="button"
+                            onClick={() => jumpToBottom(reasonBoxRef.current, reasonFollowRef, setReasonFollow)}
+                            className="px-2 py-0.5 rounded-full bg-indigo-600 text-white hover:bg-indigo-500 text-[10px] font-sans font-semibold flex items-center gap-1 shadow-xs"
+                          >
+                            <ArrowDown className="w-3 h-3" /> 跳到最新
+                          </button>
+                        )}
                         {reasoningText && (
                           <button
                             type="button"
@@ -1091,16 +1146,31 @@ export const PlanetRoom: React.FC<Props> = ({
                         ))}
                       </div>
                     )}
-                    <div ref={reasonBoxRef} className="px-4 py-3 max-h-60 overflow-y-auto bg-white">
-                      {reasoningText ? (
-                        rawReasoning ? (
-                          <pre className="font-mono text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap">{reasoningText}</pre>
-                        ) : (
-                          <StreamingMarkdown text={reasoningText} streaming={isCleaning} />
-                        )
-                      ) : isCleaning ? (
-                        <span className="text-xs text-indigo-600/80">正在等待模型返回思维链 / 流式 token（若模型非 CoT 推理型，将直接输出下方脚本）...</span>
-                      ) : null}
+                    <div className="relative">
+                      <div
+                        ref={reasonBoxRef}
+                        onScroll={(e) => onBoxScroll(e.currentTarget, reasonFollowRef, setReasonFollow)}
+                        className="px-4 py-3 max-h-64 overflow-y-auto bg-white"
+                      >
+                        {reasoningText ? (
+                          rawReasoning ? (
+                            <pre className="font-mono text-[11px] leading-relaxed text-slate-600 whitespace-pre-wrap">{reasoningText}</pre>
+                          ) : (
+                            <StreamingMarkdown text={reasoningText} streaming={isCleaning} />
+                          )
+                        ) : isCleaning ? (
+                          <span className="text-xs text-indigo-600/80">正在等待模型返回思维链 / 流式 token（若模型非 CoT 推理型，将直接输出下方脚本）...</span>
+                        ) : null}
+                      </div>
+                      {reasoningText && !reasonFollow && (
+                        <button
+                          type="button"
+                          onClick={() => jumpToBottom(reasonBoxRef.current, reasonFollowRef, setReasonFollow)}
+                          className="absolute bottom-3 right-4 px-3 py-1.5 rounded-full bg-indigo-600/95 hover:bg-indigo-500 text-white text-[11px] font-semibold shadow-lg flex items-center gap-1 transition"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" /> 跳到最新思考
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1158,27 +1228,42 @@ export const PlanetRoom: React.FC<Props> = ({
                           )}
                         </div>
                       </div>
-                      <div ref={codeBoxRef} className="p-3.5 bg-[#0F172A] text-slate-100 font-mono text-[11.5px] leading-relaxed max-h-80 overflow-auto">
-                        {cleanCode ? (
-                          <div className="min-w-max">
-                            {codeLines.map((ln, idx) => (
-                              <div
-                                key={idx}
-                                className={`flex gap-3 px-1.5 rounded ${
-                                  ln.includes('# MEM_DECISION') ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : ''
-                                }`}
-                              >
-                                <span className="w-6 shrink-0 text-right text-slate-500 select-none">{idx + 1}</span>
-                                <span className="whitespace-pre">{ln}</span>
-                              </div>
-                            ))}
-                          </div>
-                        ) : isCleaning ? (
-                          <span className="text-sky-300/90">
-                            # ⏳ 等待 AI 思维链推演完成后，将在此实时流式生成 data_cleaner(data_raw) 安全脚本...
-                          </span>
-                        ) : (
-                          <span className="text-slate-400"># 等待启动清洗任务后生成安全 pandas 脚本...</span>
+                      <div className="relative">
+                        <div
+                          ref={codeBoxRef}
+                          onScroll={(e) => onBoxScroll(e.currentTarget, codeFollowRef, setCodeFollow)}
+                          className="p-3.5 bg-[#0F172A] text-slate-100 font-mono text-[11.5px] leading-relaxed max-h-80 overflow-auto"
+                        >
+                          {cleanCode ? (
+                            <div className="min-w-max">
+                              {codeLines.map((ln, idx) => (
+                                <div
+                                  key={idx}
+                                  className={`flex gap-3 px-1.5 rounded ${
+                                    ln.includes('# MEM_DECISION') ? 'bg-emerald-500/20 text-emerald-300 font-semibold' : ''
+                                  }`}
+                                >
+                                  <span className="w-6 shrink-0 text-right text-slate-500 select-none">{idx + 1}</span>
+                                  <span className="whitespace-pre">{ln}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : isCleaning ? (
+                            <span className="text-sky-300/90">
+                              # ⏳ 等待 AI 思维链推演完成后，将在此实时流式生成 data_cleaner(data_raw) 安全脚本...
+                            </span>
+                          ) : (
+                            <span className="text-slate-400"># 等待启动清洗任务后生成安全 pandas 脚本...</span>
+                          )}
+                        </div>
+                        {cleanCode && !codeFollow && (
+                          <button
+                            type="button"
+                            onClick={() => jumpToBottom(codeBoxRef.current, codeFollowRef, setCodeFollow)}
+                            className="absolute bottom-3 right-4 px-2.5 py-1 rounded-full bg-sky-600/95 hover:bg-sky-500 text-white text-[10.5px] font-sans font-semibold shadow-lg flex items-center gap-1"
+                          >
+                            <ArrowDown className="w-3 h-3" /> 最新代码
+                          </button>
                         )}
                       </div>
                     </div>
@@ -1195,26 +1280,41 @@ export const PlanetRoom: React.FC<Props> = ({
                       <Lock className="w-3 h-3" /> os/sys/net LOCKED
                     </span>
                   </div>
-                  <div ref={termBoxRef} className="p-3.5 bg-[#0B1120] font-mono text-[11px] space-y-1 max-h-52 overflow-auto">
-                    {termLines.length === 0 ? (
-                      <div className="text-slate-400">$ sandbox ready — awaiting execution...</div>
-                    ) : (
-                      termLines.map((tl, i) => (
-                        <div
-                          key={i}
-                          className={
-                            tl.level === 'success'
-                              ? 'text-emerald-400'
-                              : tl.level === 'error'
-                              ? 'text-rose-400'
-                              : tl.level === 'warn'
-                              ? 'text-amber-300'
-                              : 'text-sky-200'
-                          }
-                        >
-                          {tl.line}
-                        </div>
-                      ))
+                  <div className="relative">
+                    <div
+                      ref={termBoxRef}
+                      onScroll={(e) => onBoxScroll(e.currentTarget, termFollowRef, setTermFollow)}
+                      className="p-3.5 bg-[#0B1120] font-mono text-[11px] space-y-1 max-h-52 overflow-auto"
+                    >
+                      {termLines.length === 0 ? (
+                        <div className="text-slate-400">$ sandbox ready — awaiting execution...</div>
+                      ) : (
+                        termLines.map((tl, i) => (
+                          <div
+                            key={i}
+                            className={
+                              tl.level === 'success'
+                                ? 'text-emerald-400'
+                                : tl.level === 'error'
+                                ? 'text-rose-400'
+                                : tl.level === 'warn'
+                                ? 'text-amber-300'
+                                : 'text-sky-200'
+                            }
+                          >
+                            {tl.line}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    {termLines.length > 0 && !termFollow && (
+                      <button
+                        type="button"
+                        onClick={() => jumpToBottom(termBoxRef.current, termFollowRef, setTermFollow)}
+                        className="absolute bottom-2.5 right-4 px-2.5 py-1 rounded-full bg-emerald-600/95 hover:bg-emerald-500 text-white text-[10.5px] font-sans font-semibold shadow-lg flex items-center gap-1"
+                      >
+                        <ArrowDown className="w-3 h-3" /> 最新日志
+                      </button>
                     )}
                   </div>
                   {snapshot?.invariants && typeof snapshot.invariants.rows_in === 'number' ? (
