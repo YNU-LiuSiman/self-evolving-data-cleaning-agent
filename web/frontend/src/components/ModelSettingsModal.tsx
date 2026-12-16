@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 interface Props {
   open: boolean;
   onClose: () => void;
+  onSaved?: () => void;
 }
 
 const FALLBACK_PRESETS = [
@@ -32,7 +33,7 @@ const FALLBACK_PRESETS = [
   },
 ];
 
-export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
+export const ModelSettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) => {
   const [presets, setPresets] = useState<any[]>(FALLBACK_PRESETS);
   const [preset, setPreset] = useState<string>('default');
   const [baseUrl, setBaseUrl] = useState<string>('');
@@ -57,6 +58,13 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
         setModel(cfg.model || '');
         setMaskedKey(cfg.masked_key || '沿用服务端默认密钥');
         setApiKey('');
+        if (Array.isArray(cfg.cached_models) && cfg.cached_models.length > 0) {
+          setTestResult({
+            ok: true,
+            sample_models: cfg.cached_models,
+            message: `已缓存 ${cfg.cached_models.length} 个可用模型（可直接点击切换，或点下方重新拉取）`,
+          });
+        }
       })
       .catch(() => {
         setPresets(FALLBACK_PRESETS);
@@ -101,9 +109,11 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose }) => {
         model,
         api_key: apiKey || undefined,
         clear_custom_key: preset === 'default' && !apiKey,
+        cached_models: Array.isArray(testResult?.sample_models) ? testResult.sample_models : undefined,
       });
       setMaskedKey(res.masked_key || '已保存');
       setApiKey('');
+      onSaved?.();
       onClose();
     } catch (e: any) {
       alert(`保存失败：${e.message}`);

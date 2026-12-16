@@ -74,12 +74,17 @@ def apply_runtime_config() -> dict[str, Any]:
 
 def get_public_config() -> dict[str, Any]:
     saved = _read_saved()
+    cached = saved.get("cached_models") or []
+    cur_model = saved.get("model") or _DEFAULT_MODEL
+    if cur_model and cur_model not in cached:
+        cached = [cur_model, *cached]
     return {
         "preset": saved.get("preset", "default"),
         "base_url": saved.get("base_url") or _DEFAULT_BASE_URL,
-        "model": saved.get("model") or _DEFAULT_MODEL,
+        "model": cur_model,
         "has_custom_key": bool((saved.get("api_key") or "").strip()),
         "masked_key": _mask_key(saved.get("api_key") or ""),
+        "cached_models": cached,
         "presets": PRESETS,
     }
 
@@ -91,15 +96,25 @@ def save_runtime_config(
     model: str,
     api_key: str | None = None,
     clear_custom_key: bool = False,
+    cached_models: list[str] | None = None,
 ) -> dict[str, Any]:
     ensure_workspace()
     cur = _read_saved()
     new_key = "" if clear_custom_key else (api_key.strip() if api_key is not None and api_key.strip() else cur.get("api_key", ""))
+    new_url = (base_url or _DEFAULT_BASE_URL).strip().rstrip("/")
+    prev_url = (cur.get("base_url") or "").strip().rstrip("/")
+    if cached_models is not None:
+        new_cached = [str(x).strip() for x in cached_models if str(x).strip()]
+    elif new_url == prev_url:
+        new_cached = cur.get("cached_models") or []
+    else:
+        new_cached = []
     data = {
         "preset": preset or "custom",
-        "base_url": (base_url or _DEFAULT_BASE_URL).strip().rstrip("/"),
+        "base_url": new_url,
         "model": (model or _DEFAULT_MODEL).strip(),
         "api_key": new_key,
+        "cached_models": new_cached,
     }
     LLM_CFG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     return apply_runtime_config()
@@ -129,6 +144,10 @@ def test_connection(base_url: str, model: str, api_key: str | None = None) -> di
             models = sorted(
                 {str(m.get("id")).strip() for m in (body.get("data") or []) if isinstance(m, dict) and m.get("id")}
             )
+            # Cache discovered models when probing the currently configured endpoint (or keep ready for inline picker)
+            if models and eff_url == (saved.get("base_url") or _DEFAULT_BASE_URL).strip().rstrip("/"):
+                saved["cached_models"] = models
+                LLM_CFG_PATH.write_text(json.dumps(saved, ensure_ascii=False, indent=2), encoding="utf-8")
             return {
                 "ok": True,
                 "status": resp.status,

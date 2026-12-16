@@ -25,10 +25,13 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { InlineModelPicker } from '../components/InlineModelPicker';
 import type { HistorySummary, MemoryItem, SecurityAlertPayload } from '../lib/types';
 
 interface Props {
   initialDistillRunId: string | null;
+  llmVersion?: number;
+  onOpenModelSettings?: () => void;
   onSecurityAlert: (alert: SecurityAlertPayload) => void;
 }
 
@@ -113,7 +116,12 @@ const TrustRing: React.FC<{ value: number; verified?: boolean; override?: boolea
   );
 };
 
-export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityAlert }) => {
+export const MemoryStudio: React.FC<Props> = ({
+  initialDistillRunId,
+  llmVersion = 0,
+  onOpenModelSettings,
+  onSecurityAlert,
+}) => {
   const [subTab, setSubTab] = useState<'vault' | 'forge'>(initialDistillRunId ? 'forge' : 'vault');
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [stats, setStats] = useState<any>(null);
@@ -144,6 +152,7 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
   const [runs, setRuns] = useState<HistorySummary[]>([]);
   const [forgeTaskFilter, setForgeTaskFilter] = useState<string>('ALL');
   const [selectedRunId, setSelectedRunId] = useState<string>(initialDistillRunId || '');
+  const [distillModel, setDistillModel] = useState<string>('');
   const [runGate3Live, setRunGate3Live] = useState<boolean>(false);
   const [distilling, setDistilling] = useState<boolean>(false);
   const [vortex, setVortex] = useState<any>(null);
@@ -335,7 +344,10 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
     setCandidate(null);
     setGates([]);
     setFinalVerdict(null);
-    const es = new EventSource(`/api/distill/stream?run_id=${encodeURIComponent(selectedRunId)}&run_gate3_live=${runGate3Live}`);
+    const modelParam = distillModel ? `&model=${encodeURIComponent(distillModel)}` : '';
+    const es = new EventSource(
+      `/api/distill/stream?run_id=${encodeURIComponent(selectedRunId)}&run_gate3_live=${runGate3Live}${modelParam}`
+    );
     distillEsRef.current = es;
     es.addEventListener('vortex_data', (e) => setVortex(JSON.parse((e as MessageEvent).data)));
     es.addEventListener('candidate', (e) => setCandidate(JSON.parse((e as MessageEvent).data)));
@@ -788,6 +800,15 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
+                <InlineModelPicker
+                  value={distillModel}
+                  onChange={setDistillModel}
+                  disabled={distilling}
+                  label="蒸馏模型"
+                  compact
+                  refreshKey={llmVersion}
+                  onOpenSettings={onOpenModelSettings}
+                />
                 <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
                   <input
                     type="checkbox"

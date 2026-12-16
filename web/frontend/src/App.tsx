@@ -30,6 +30,7 @@ export default function App() {
   const [securityAlert, setSecurityAlert] = useState<SecurityAlertPayload | null>(null);
   const [resetting, setResetting] = useState<boolean>(false);
   const [memoryKey, setMemoryKey] = useState<number>(0);
+  const [llmVersion, setLlmVersion] = useState<number>(0);
 
   // Detached background live-cleaning job state (survives tab switches & history browsing!)
   const [bgJob, setBgJob] = useState<{ jobId: string; planet: PlanetItem; status: string } | null>(null);
@@ -221,6 +222,8 @@ export default function App() {
             planet={activePlanet}
             replaySnapshot={replaySnapshot}
             activeLiveJobId={bgJob && bgJob.planet.id === activePlanet.id ? bgJob.jobId : null}
+            llmVersion={llmVersion}
+            onOpenModelSettings={() => setSettingsOpen(true)}
             onLiveJobStarted={(jobId, pl) => setBgJob({ jobId, planet: pl, status: 'running' })}
             onLiveJobEnded={(jobId, status) =>
               setBgJob((prev) => (prev && prev.jobId === jobId ? { ...prev, status } : prev))
@@ -241,6 +244,8 @@ export default function App() {
           <MemoryStudio
             key={memoryKey}
             initialDistillRunId={distillRunId}
+            llmVersion={llmVersion}
+            onOpenModelSettings={() => setSettingsOpen(true)}
             onSecurityAlert={setSecurityAlert}
           />
         )}
@@ -249,7 +254,11 @@ export default function App() {
       </main>
 
       <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} onSelectRun={handleSelectHistory} />
-      <ModelSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <ModelSettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onSaved={() => setLlmVersion((v) => v + 1)}
+      />
       <SecurityAlertModal alert={securityAlert} onClose={() => setSecurityAlert(null)} />
     </div>
   );

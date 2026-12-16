@@ -75,6 +75,7 @@ def make_llm(
     reasoning_effort: str | None = None,
     temperature: float | None = None,
     streaming: bool = False,
+    model_name: str | None = None,
 ) -> Any:
     """Create a configured ChatOpenAI instance preserving reasoning_content streams."""
     from langchain_openai import ChatOpenAI
@@ -109,7 +110,7 @@ def make_llm(
         extra["stream_usage"] = True
 
     return _ReasoningChatOpenAI(
-        model=MODEL,
+        model=(model_name or MODEL).strip(),
         api_key=get_api_key(),
         base_url=BASE_URL,
         temperature=temp,

@@ -234,9 +234,10 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
 
 
-def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
+def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]], model_name: str | None = None):
     """LangChain/LangGraph callback forwarding real reasoning tokens, per-pass code tokens & node phases via SSE."""
     from langchain_core.callbacks import BaseCallbackHandler
+    eff_model = (model_name or config.MODEL).strip()
 
     class _LiveStreamCallback(BaseCallbackHandler):
         def __init__(self) -> None:
@@ -312,7 +313,7 @@ def _build_live_stream_callback(event_q: queue.Queue[tuple[str, Any]]):
             event_q.put((
                 "terminal",
                 {
-                    "line": f"[{utc_now_iso()}] STREAM_REQ pass=#{self._llm_calls} → {config.BASE_URL} (model={config.MODEL})",
+                    "line": f"[{utc_now_iso()}] STREAM_REQ pass=#{self._llm_calls} → {config.BASE_URL} (model={eff_model})",
                     "level": "info",
                 },
             ))
@@ -431,9 +432,11 @@ def _iter_live_clean_events(
     use_memory: bool = True,
     max_rows: int | None = None,
     stop_event: threading.Event | None = None,
+    model_name: str | None = None,
 ) -> Generator[tuple[str, dict[str, Any]], None, None]:
     """Core event generator executing real profiling, 3-stage retrieval, LLM cleaning, sandbox & diff."""
     ensure_workspace()
+    eff_model = (model_name or config.MODEL).strip()
     run_id = f"web_{dataset_id}_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
     run_dir = WEB_RUNS_DIR / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -529,17 +532,17 @@ def _iter_live_clean_events(
         yield _ev(
             "terminal",
             {
-                "line": f"[{utc_now_iso()}] LLM model={config.MODEL} temp={config.TEMPERATURE} injected_memories={[f'{m.memory_id}@v{m.version}' for m in selected_mems]}",
+                "line": f"[{utc_now_iso()}] LLM model={eff_model} temp={config.TEMPERATURE} injected_memories={[f'{m.memory_id}@v{m.version}' for m in selected_mems]}",
                 "level": "info",
             },
         )
         yield _ev("status", {"stage": "codegen", "message": "Cleaning Agent 正在流式推理并合成安全 pandas 清洗脚本..."})
 
         event_q: queue.Queue[tuple[str, Any]] = queue.Queue()
-        stream_cb = _build_live_stream_callback(event_q)
+        stream_cb = _build_live_stream_callback(event_q, model_name=eff_model)
 
         yield _ev("thinking", {"step": 1, "text": f"Tier-1 契约锁定 + Tier-2 画像完成：{feats['rows']} 行 × {feats['cols']} 列，列类型 {list(feats['kind_counts'].keys())}。"})
-        yield _ev("thinking", {"step": 2, "text": f"Tier-3 记忆注入：{len(selected_mems)} 条验证记忆已进入上下文，正在实时流式请求 {config.MODEL}..."})
+        yield _ev("thinking", {"step": 2, "text": f"Tier-3 记忆注入：{len(selected_mems)} 条验证记忆已进入上下文，正在实时流式请求 {eff_model}..."})
 
         def _worker() -> None:
             try:
@@ -555,6 +558,7 @@ def _iter_live_clean_events(
                     temperature=config.TEMPERATURE,
                     streaming=True,
                     extra_callbacks=[stream_cb],
+                    model_name=eff_model,
                 )
                 event_q.put(("__done__", ("ok", rec)))
             except Exception as exc:
@@ -581,7 +585,7 @@ def _iter_live_clean_events(
                 "status": status_val,
                 "elapsed_s": round(time.time() - t_stream_start, 2),
                 "tokens": {},
-                "model": config.MODEL,
+                "model": eff_model,
                 "table_features": feats,
                 "fd_rules": fd_text,
                 "retrieval": retrieval_dict,
@@ -734,7 +738,7 @@ def _iter_live_clean_events(
             "status": rec.get("status"),
             "elapsed_s": rec.get("elapsed_s"),
             "tokens": toks,
-            "model": config.MODEL,
+            "model": eff_model,
             "table_features": feats,
             "fd_rules": fd_text,
             "retrieval": retrieval_dict,
@@ -775,12 +779,12 @@ def _iter_live_clean_events(
 class _LiveCleanJob:
     """Detached background cleaning job: survives tab switches, history browsing & reconnects."""
 
-    def __init__(self, job_id: str, dataset_id: str, use_memory: bool, max_rows: int | None) -> None:
+    def __init__(self, job_id: str, dataset_id: str, use_memory: bool, max_rows: int | None, model_name: str | None = None) -> None:
         self.job_id = job_id
         self.dataset_id = dataset_id
         self.use_memory = use_memory
         self.max_rows = max_rows
-        self.model = config.MODEL
+        self.model = (model_name or config.MODEL).strip()
         self.started_at = utc_now_iso()
         self.t0 = time.time()
         self.status = "running"
@@ -821,9 +825,15 @@ _JOBS_LOCK = threading.Lock()
 _JOBS: dict[str, _LiveCleanJob] = {}
 
 
-def start_clean_job(*, dataset_id: str, use_memory: bool = True, max_rows: int | None = None) -> dict[str, Any]:
+def start_clean_job(
+    *,
+    dataset_id: str,
+    use_memory: bool = True,
+    max_rows: int | None = None,
+    model_name: str | None = None,
+) -> dict[str, Any]:
     job_id = f"job_{dataset_id}_{uuid.uuid4().hex[:8]}"
-    job = _LiveCleanJob(job_id, dataset_id, use_memory, max_rows)
+    job = _LiveCleanJob(job_id, dataset_id, use_memory, max_rows, model_name=model_name)
     with _JOBS_LOCK:
         # Keep only the 20 most recent finished jobs to bound memory
         if len(_JOBS) > 20:
@@ -839,6 +849,7 @@ def start_clean_job(*, dataset_id: str, use_memory: bool = True, max_rows: int |
                 use_memory=use_memory,
                 max_rows=max_rows,
                 stop_event=job.stop_event,
+                model_name=job.model,
             ):
                 job.emit(ev_name, ev_data)
         except Exception as exc:
@@ -912,10 +923,11 @@ def stream_live_clean(
     max_rows: int | None = None,
     job_id: str | None = None,
     cursor: int = 0,
+    model_name: str | None = None,
 ) -> Generator[str, None, None]:
     """Attach to an existing background job_id or start a new detached job and stream its SSE events."""
     if not job_id:
-        info = start_clean_job(dataset_id=dataset_id, use_memory=use_memory, max_rows=max_rows)
+        info = start_clean_job(dataset_id=dataset_id, use_memory=use_memory, max_rows=max_rows, model_name=model_name)
         job_id = info["job_id"]
     yield from subscribe_clean_job(job_id, cursor=cursor)
 

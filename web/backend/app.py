@@ -50,6 +50,7 @@ class LlmConfigReq(BaseModel):
     model: str
     api_key: str | None = None
     clear_custom_key: bool = False
+    cached_models: list[str] | None = None
 
 
 class LlmTestReq(BaseModel):
@@ -71,6 +72,7 @@ def save_llm_config(req: LlmConfigReq) -> dict[str, Any]:
         model=req.model,
         api_key=req.api_key,
         clear_custom_key=req.clear_custom_key,
+        cached_models=req.cached_models,
     )
 
 
@@ -165,12 +167,16 @@ class StartCleanJobReq(BaseModel):
     dataset_id: str
     use_memory: bool = True
     max_rows: int | None = None
+    model: str | None = None
 
 
 @app.post("/api/clean/jobs")
 def create_clean_job(req: StartCleanJobReq) -> dict[str, Any]:
     return cleaning_service.start_clean_job(
-        dataset_id=req.dataset_id, use_memory=req.use_memory, max_rows=req.max_rows
+        dataset_id=req.dataset_id,
+        use_memory=req.use_memory,
+        max_rows=req.max_rows,
+        model_name=req.model,
     )
 
 
@@ -194,6 +200,7 @@ def clean_stream(
     max_rows: int | None = None,
     job_id: str | None = None,
     cursor: int = 0,
+    model: str | None = None,
 ) -> StreamingResponse:
     return StreamingResponse(
         cleaning_service.stream_live_clean(
@@ -202,6 +209,7 @@ def clean_stream(
             max_rows=max_rows,
             job_id=job_id,
             cursor=cursor,
+            model_name=model,
         ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
@@ -235,9 +243,9 @@ def download_cleaned_csv(run_id: str):
 
 # ==================== 2. Memory Distillation & CEGAR Forge ====================
 @app.get("/api/distill/stream")
-def distill_stream(run_id: str, run_gate3_live: bool = False) -> StreamingResponse:
+def distill_stream(run_id: str, run_gate3_live: bool = False, model: str | None = None) -> StreamingResponse:
     return StreamingResponse(
-        distill_service.stream_distill_from_run(run_id=run_id, run_gate3_live=run_gate3_live),
+        distill_service.stream_distill_from_run(run_id=run_id, run_gate3_live=run_gate3_live, model_name=model),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

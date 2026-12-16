@@ -55,6 +55,7 @@ class CleaningAgent:
         temperature: float | None = None,
         streaming: bool = False,
         extra_callbacks: list[Any] | None = None,
+        model_name: str | None = None,
     ) -> dict[str, Any]:
         from ai_data_science_team.agents.data_cleaning_agent import make_data_cleaning_agent
 
@@ -65,6 +66,7 @@ class CleaningAgent:
         brief = self.build_brief(profile, mems)
         prompt_hash = hashlib.sha256(brief.encode("utf-8")).hexdigest()[:12]
         eff_temp = config.TEMPERATURE if temperature is None else float(temperature)
+        eff_model = (model_name or config.MODEL).strip()
 
         counter = TokenCounter()
         cb = build_token_callback(counter)
@@ -73,7 +75,7 @@ class CleaningAgent:
         # Keep summary_max_chars tight (1200) since Tier 2 already gives a rich read-only profile;
         # this cuts prompt_tokens by ~75% compared to upstream defaults.
         agent = make_data_cleaning_agent(
-            config.make_llm(max_tokens=config.CODE_MAX_TOKENS, temperature=eff_temp, streaming=streaming),
+            config.make_llm(max_tokens=config.CODE_MAX_TOKENS, temperature=eff_temp, streaming=streaming, model_name=eff_model),
             log=False,
             bypass_recommended_steps=True,
             bypass_explain_code=True,
@@ -91,7 +93,7 @@ class CleaningAgent:
             "variant": task.variant,
             "group": group,
             "agent_version": self.agent_version,
-            "model": config.MODEL,
+            "model": eff_model,
             "reasoning_effort": config.REASONING_EFFORT,
             "temperature": eff_temp,
             "prompt_version": prompts.CONTRACT_VERSION,

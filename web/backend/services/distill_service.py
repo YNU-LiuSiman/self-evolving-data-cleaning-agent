@@ -50,7 +50,7 @@ def _anonymize_col_summary(run_rec: dict[str, Any]) -> list[dict[str, Any]]:
     return out[:10]
 
 
-def _make_quick_replay_fn(run_prefix: str):
+def _make_quick_replay_fn(run_prefix: str, model_name: str | None = None):
     """Lightweight paired replay function reusing CleaningAgent on validation tasks."""
     def _replay(task_id: str, group: str, rep: int, tag: str, memories: list[Memory] | None = None) -> dict[str, Any]:
         task = adapter.get_task(task_id)
@@ -66,6 +66,7 @@ def _make_quick_replay_fn(run_prefix: str):
             run_id=rid,
             run_dir=rdir,
             memories=memories or [],
+            model_name=model_name,
         )
         rec["table_features"] = adapter.extract_table_features(df, task)
         cpath = (rec.get("artifacts") or {}).get("cleaned_csv")
@@ -81,8 +82,10 @@ def stream_distill_from_run(
     *,
     run_id: str,
     run_gate3_live: bool = False,
+    model_name: str | None = None,
 ) -> Generator[str, None, None]:
     """Stream real MemoryAgent distillation + Gate 1/2/3 firewall scan from any live or benchmark run."""
+    eff_model = (model_name or config.MODEL).strip()
     store = get_live_store()
     try:
         run_rec = get_history_detail(run_id)
@@ -158,7 +161,7 @@ def stream_distill_from_run(
                 f"condition (>=15 chars), contraindications (>=15 chars), recommended_action, code_template (optional, zero hardcoded cols), "
                 f"evidence, source_run_ids (MUST be ['{run_id}'])."
             )
-            llm = config.make_llm(max_tokens=3000, temperature=0.2)
+            llm = config.make_llm(max_tokens=3000, temperature=0.2, model_name=eff_model)
             resp = llm.invoke(prompt_block)
             raw_thought = getattr(resp, "content", str(resp))
             from project.agents.memory_agent import _extract_json_array
@@ -277,7 +280,7 @@ def stream_distill_from_run(
                 },
             )
             validator = MemoryValidator(
-                replay_fn=_make_quick_replay_fn(f"webval_{cand.memory_id}"),
+                replay_fn=_make_quick_replay_fn(f"webval_{cand.memory_id}", model_name=eff_model),
                 validation_task_ids=matched[:1],
                 reps_per_task=1,
                 max_tasks=1,

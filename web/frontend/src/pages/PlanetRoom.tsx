@@ -34,12 +34,15 @@ import type {
 } from '../lib/types';
 import { CleanBotMascot, type BotMood } from '../components/CleanBotMascot';
 import { DomainChart } from '../components/DomainChart';
+import { InlineModelPicker } from '../components/InlineModelPicker';
 import { StreamingMarkdown } from '../components/StreamingMarkdown';
 
 interface Props {
   planet: PlanetItem;
   replaySnapshot: RunSnapshot | null;
   activeLiveJobId?: string | null;
+  llmVersion?: number;
+  onOpenModelSettings?: () => void;
   onLiveJobStarted?: (jobId: string, planet: PlanetItem) => void;
   onLiveJobEnded?: (jobId: string, status: string) => void;
   onBack: () => void;
@@ -67,6 +70,8 @@ export const PlanetRoom: React.FC<Props> = ({
   planet,
   replaySnapshot,
   activeLiveJobId = null,
+  llmVersion = 0,
+  onOpenModelSettings,
   onLiveJobStarted,
   onLiveJobEnded,
   onBack,
@@ -82,6 +87,7 @@ export const PlanetRoom: React.FC<Props> = ({
   const [botMood, setBotMood] = useState<BotMood>('scanning');
   const [botSpeech, setBotSpeech] = useState<string>('正在实时拉取并做原生数据健康体检...');
   const [useMemory, setUseMemory] = useState<boolean>(true);
+  const [selectedModel, setSelectedModel] = useState<string>('');
   const [isCleaning, setIsCleaning] = useState<boolean>(false);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
   const [onlyChangedRows, setOnlyChangedRows] = useState<boolean>(false);
@@ -494,7 +500,7 @@ export const PlanetRoom: React.FC<Props> = ({
 
   const startLiveClean = async () => {
     try {
-      const job = await api.startCleanJob(planet.id, useMemory);
+      const job = await api.startCleanJob(planet.id, useMemory, selectedModel || undefined);
       onLiveJobStarted?.(job.job_id, planet);
       attachToJob(job.job_id);
     } catch (e: any) {
@@ -816,6 +822,15 @@ export const PlanetRoom: React.FC<Props> = ({
                   className="accent-emerald-600 w-4 h-4"
                 />
               </label>
+
+              <InlineModelPicker
+                value={selectedModel}
+                onChange={setSelectedModel}
+                disabled={isCleaning}
+                label="本次调用模型"
+                refreshKey={llmVersion}
+                onOpenSettings={onOpenModelSettings}
+              />
 
               <div className="flex items-center gap-2">
                 <button
