@@ -1,0 +1,149 @@
+"""Runtime LLM provider & FreeLLMAPI gateway configuration service (hot-swappable, zero secret leaks)."""
+from __future__ import annotations
+
+import json
+import time
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from project import config
+from web.backend.workspace import WEB_DATA_DIR, ensure_workspace
+
+LLM_CFG_PATH = WEB_DATA_DIR / "llm_runtime.json"
+
+PRESETS = [
+    {
+        "id": "default",
+        "label": "默认配置（openai-next / 本地密钥）",
+        "base_url": config.BASE_URL,
+        "model": config.MODEL,
+        "hint": "沿用当前项目默认配置与 .secrets/openai-next.key",
+    },
+    {
+        "id": "freellmapi",
+        "label": "FreeLLMAPI 本地免费聚合网关",
+        "base_url": "http://localhost:3001/v1",
+        "model": "auto",
+        "hint": "配合 tashfeenahmed/freellmapi 本地容器使用，自动聚合多厂免费额度与 429 故障转移",
+    },
+    {
+        "id": "custom",
+        "label": "自定义 OpenAI 兼容端点",
+        "base_url": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "hint": "兼容 Groq / OpenRouter / DeepSeek / 硅基流动 / Ollama 等标准 /v1 接口",
+    },
+]
+
+_DEFAULT_BASE_URL = config.BASE_URL
+_DEFAULT_MODEL = config.MODEL
+
+
+def _mask_key(key: str) -> str:
+    k = (key or "").strip()
+    if not k:
+        return "(使用默认本地密钥)"
+    if len(k) <= 8:
+        return "****"
+    return f"{k[:4]}****{k[-4:]}"
+
+
+def _read_saved() -> dict[str, Any]:
+    ensure_workspace()
+    if LLM_CFG_PATH.exists():
+        try:
+            return json.loads(LLM_CFG_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "preset": "default",
+        "base_url": _DEFAULT_BASE_URL,
+        "model": _DEFAULT_MODEL,
+        "api_key": "",
+    }
+
+
+def apply_runtime_config() -> dict[str, Any]:
+    saved = _read_saved()
+    config.BASE_URL = saved.get("base_url") or _DEFAULT_BASE_URL
+    config.MODEL = saved.get("model") or _DEFAULT_MODEL
+    config.RUNTIME_API_KEY_OVERRIDE = saved.get("api_key") or None
+    return get_public_config()
+
+
+def get_public_config() -> dict[str, Any]:
+    saved = _read_saved()
+    return {
+        "preset": saved.get("preset", "default"),
+        "base_url": saved.get("base_url") or _DEFAULT_BASE_URL,
+        "model": saved.get("model") or _DEFAULT_MODEL,
+        "has_custom_key": bool((saved.get("api_key") or "").strip()),
+        "masked_key": _mask_key(saved.get("api_key") or ""),
+        "presets": PRESETS,
+    }
+
+
+def save_runtime_config(
+    *,
+    preset: str,
+    base_url: str,
+    model: str,
+    api_key: str | None = None,
+    clear_custom_key: bool = False,
+) -> dict[str, Any]:
+    ensure_workspace()
+    cur = _read_saved()
+    new_key = "" if clear_custom_key else (api_key.strip() if api_key is not None and api_key.strip() else cur.get("api_key", ""))
+    data = {
+        "preset": preset or "custom",
+        "base_url": (base_url or _DEFAULT_BASE_URL).strip().rstrip("/"),
+        "model": (model or _DEFAULT_MODEL).strip(),
+        "api_key": new_key,
+    }
+    LLM_CFG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return apply_runtime_config()
+
+
+def test_connection(base_url: str, model: str, api_key: str | None = None) -> dict[str, Any]:
+    """Probe /models endpoint on the target OpenAI-compatible gateway (zero token cost)."""
+    saved = _read_saved()
+    eff_url = (base_url or saved.get("base_url") or _DEFAULT_BASE_URL).strip().rstrip("/")
+    eff_key = (api_key or "").strip() or saved.get("api_key") or ""
+    if not eff_key:
+        try:
+            eff_key = config.get_api_key()
+        except Exception:
+            eff_key = ""
+
+    models_url = f"{eff_url}/models"
+    t0 = time.time()
+    try:
+        headers = {"User-Agent": "CleanVault-DataVerse/2.0"}
+        if eff_key:
+            headers["Authorization"] = f"Bearer {eff_key}"
+        req = urllib.request.Request(models_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            ms = int((time.time() - t0) * 1000)
+            body = json.loads(resp.read().decode("utf-8", errors="replace"))
+            models = [m.get("id") for m in (body.get("data") or []) if isinstance(m, dict) and m.get("id")]
+            return {
+                "ok": True,
+                "status": resp.status,
+                "latency_ms": ms,
+                "endpoint": models_url,
+                "available_models_count": len(models),
+                "sample_models": models[:12],
+                "message": f"连通成功（{ms}ms，发现 {len(models)} 个可用模型）",
+            }
+    except Exception as exc:
+        ms = int((time.time() - t0) * 1000)
+        return {
+            "ok": False,
+            "status": 0,
+            "latency_ms": ms,
+            "endpoint": models_url,
+            "available_models_count": 0,
+            "sample_models": [],
+            "message": f"连接失败：{exc}",
+        }

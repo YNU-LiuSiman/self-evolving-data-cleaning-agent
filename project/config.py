@@ -54,7 +54,12 @@ TEST_TASKS_R2 = ["rayyan_1", "rayyan_2"]
 DEFAULT_REPS = int(os.environ.get("MEMAGENT_REPS", "3"))
 
 
+RUNTIME_API_KEY_OVERRIDE: str | None = None
+
+
 def get_api_key() -> str:
+    if RUNTIME_API_KEY_OVERRIDE:
+        return RUNTIME_API_KEY_OVERRIDE.strip()
     key = os.environ.get("OPENAI_NEXT_API_KEY") or os.environ.get("OPENAI_API_KEY")
     if key:
         return key.strip()

@@ -1,0 +1,14 @@
+services:
+  cleanvault:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+    container_name: cleanvault-observatory
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_NEXT_API_KEY=${OPENAI_NEXT_API_KEY:-}
+    volumes:
+      - ../data/web:/app/data/web
+      - ../external:/app/external:ro
+    restart: unless-stopped

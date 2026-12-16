@@ -25,8 +25,13 @@ external/
 data/runs/
 data/logs/
 data/analysis/
+data/web/
 *.tmp
 *.bak
+
+# Web frontend dependencies (keep dist/ tracked for lightweight zero-build server git pull)
+web/frontend/node_modules/
+web/frontend/.vite_tmp/
 
 # OS / IDE
 .DS_Store

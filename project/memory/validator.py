@@ -37,7 +37,7 @@ DATASET_SPECIFIC_COLS = [
 
 def check_compliance(mem: Memory) -> tuple[bool, str]:
     """Audit title, condition, action & optional SKILL code_template (never penalize contraindications)."""
-    if mem.memory_type not in ("GUARDRAIL", "SKILL"):
+    if mem.memory_type not in ("GUARDRAIL", "SKILL", "PREFERENCE"):
         return False, f"invalid memory_type: {mem.memory_type}"
     if len((mem.condition or "").strip()) < 10:
         return False, "condition too short/missing"
