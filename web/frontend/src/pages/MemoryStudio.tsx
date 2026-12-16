@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -9,14 +9,17 @@ import {
   Edit3,
   EyeOff,
   Flame,
+  FolderKanban,
   GitBranch,
   Heart,
+  Layers,
   Plus,
   RefreshCw,
   RotateCcw,
   Shield,
   ShieldAlert,
   Sparkles,
+  Square,
   Upload,
   X,
   XCircle,
@@ -27,6 +30,54 @@ import type { HistorySummary, MemoryItem, SecurityAlertPayload } from '../lib/ty
 interface Props {
   initialDistillRunId: string | null;
   onSecurityAlert: (alert: SecurityAlertPayload) => void;
+}
+
+/** Extract human-readable cleaning task names from a memory's provenance run IDs & validation logs. */
+function extractSourceTasks(m: MemoryItem): string[] {
+  if (m.memory_type === 'PREFERENCE') return ['用户个人喜好 (PREFERENCE)'];
+  const out = new Set<string>();
+  for (const rid of m.source_run_ids || []) {
+    const s = String(rid);
+    if (s.startsWith('web_')) {
+      // web_<task_id>_YYYYMMDD_HHMMSS_<hex>
+      const mWeb = s.match(/^web_(.+?)_\d{8}_\d{6}_[a-f0-9]+$/i);
+      out.add(mWeb ? mWeb[1] : s);
+    } else if (s.includes('_')) {
+      // e.g. learn_C_hospital_orig_r1 or evolve_beers_2_r0 or C_beers_orig_r0
+      const known = [
+        'hospital_orig',
+        'hospital_0.5',
+        'flights_orig',
+        'flights_0.5',
+        'flights_2',
+        'beers_orig',
+        'beers_0.5',
+        'beers_1.5',
+        'beers_2',
+        'tax1k_0.5',
+        'tax1k_1',
+        'tax1k_2',
+        'soccer1k_0.5',
+        'soccer1k_1',
+        'soccer1k_2',
+        'rayyan_orig',
+        'rayyan_1',
+        'rayyan_2',
+      ];
+      const hit = known.find((k) => s.includes(k));
+      if (hit) out.add(hit);
+      else if (s === 'USER_INPUT' || s.startsWith('manual')) out.add('人工创建');
+      else out.add(s);
+    } else if (s) {
+      out.add(s);
+    }
+  }
+  const ev = (m.validation_evidence || {}) as any;
+  if (Array.isArray(ev.tasks)) {
+    for (const t of ev.tasks) out.add(String(t));
+  }
+  if (out.size === 0) out.add('跨任务基线记忆');
+  return Array.from(out);
 }
 
 const TrustRing: React.FC<{ value: number; verified?: boolean; override?: boolean; isPref?: boolean }> = ({
@@ -67,6 +118,8 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
+  const [groupByTask, setGroupByTask] = useState<boolean>(true);
+  const [vaultTaskFilter, setVaultTaskFilter] = useState<string>('ALL');
   const [flippedIds, setFlippedIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
 
@@ -89,6 +142,7 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
 
   // Distillation Forge state
   const [runs, setRuns] = useState<HistorySummary[]>([]);
+  const [forgeTaskFilter, setForgeTaskFilter] = useState<string>('ALL');
   const [selectedRunId, setSelectedRunId] = useState<string>(initialDistillRunId || '');
   const [runGate3Live, setRunGate3Live] = useState<boolean>(false);
   const [distilling, setDistilling] = useState<boolean>(false);
@@ -98,6 +152,7 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
   const [finalVerdict, setFinalVerdict] = useState<string | null>(null);
   const [cegar, setCegar] = useState<any>(null);
   const [cegarStep, setCegarStep] = useState<number>(2);
+  const distillEsRef = useRef<EventSource | null>(null);
 
   const loadAll = async () => {
     const v = await api.getVault();
@@ -107,11 +162,18 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
 
   useEffect(() => {
     loadAll().catch(console.error);
-    api.listHistory(30).then((res) => {
-      setRuns(res.runs || []);
-      if (!initialDistillRunId && res.runs?.length) setSelectedRunId(res.runs[0].run_id);
+    api.listHistory(100).then((res) => {
+      const list = res.runs || [];
+      setRuns(list);
+      if (!initialDistillRunId && list.length) {
+        const preferred = list.find((r) => r.status === 'ok') || list[0];
+        setSelectedRunId(preferred.run_id);
+      }
     });
     api.getCegarShowcase().then(setCegar).catch(console.error);
+    return () => {
+      distillEsRef.current?.close();
+    };
   }, [initialDistillRunId]);
 
   useEffect(() => {
@@ -255,14 +317,26 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
     }
   };
 
+  const stopDistill = () => {
+    if (distillEsRef.current) {
+      distillEsRef.current.close();
+      distillEsRef.current = null;
+    }
+    setDistilling(false);
+    setFinalVerdict('STOPPED');
+    flash('已手动停止本次经验蒸馏');
+  };
+
   const startDistill = () => {
     if (!selectedRunId) return;
+    if (distillEsRef.current) distillEsRef.current.close();
     setDistilling(true);
     setVortex(null);
     setCandidate(null);
     setGates([]);
     setFinalVerdict(null);
     const es = new EventSource(`/api/distill/stream?run_id=${encodeURIComponent(selectedRunId)}&run_gate3_live=${runGate3Live}`);
+    distillEsRef.current = es;
     es.addEventListener('vortex_data', (e) => setVortex(JSON.parse((e as MessageEvent).data)));
     es.addEventListener('candidate', (e) => setCandidate(JSON.parse((e as MessageEvent).data)));
     es.addEventListener('gate_result', (e) => {
@@ -274,14 +348,55 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
       setDistilling(false);
       loadAll();
       es.close();
+      distillEsRef.current = null;
     });
     es.addEventListener('error', () => {
       setDistilling(false);
       es.close();
+      distillEsRef.current = null;
     });
   };
 
-  const filtered = memories.filter((m) => typeFilter === 'ALL' || m.memory_type === typeFilter || m.status === typeFilter);
+  const filtered = useMemo(() => {
+    return memories.filter((m) => {
+      const typeOk = typeFilter === 'ALL' || m.memory_type === typeFilter || m.status === typeFilter;
+      if (!typeOk) return false;
+      if (vaultTaskFilter === 'ALL') return true;
+      return extractSourceTasks(m).includes(vaultTaskFilter);
+    });
+  }, [memories, typeFilter, vaultTaskFilter]);
+
+  const allVaultTasks = useMemo(() => {
+    const s = new Set<string>();
+    memories.forEach((m) => extractSourceTasks(m).forEach((t) => s.add(t)));
+    return Array.from(s);
+  }, [memories]);
+
+  const vaultGroupedByTask = useMemo(() => {
+    const map = new Map<string, MemoryItem[]>();
+    filtered.forEach((m) => {
+      const primaryTask = extractSourceTasks(m)[0] || '未分组任务';
+      const arr = map.get(primaryTask) || [];
+      arr.push(m);
+      map.set(primaryTask, arr);
+    });
+    return Array.from(map.entries());
+  }, [filtered]);
+
+  const forgeTaskNames = useMemo(() => {
+    const s = new Set<string>();
+    runs.forEach((r) => {
+      if (r.task_id) s.add(r.task_id);
+    });
+    return Array.from(s);
+  }, [runs]);
+
+  const forgeVisibleRuns = useMemo(() => {
+    if (forgeTaskFilter === 'ALL') return runs;
+    return runs.filter((r) => r.task_id === forgeTaskFilter);
+  }, [runs, forgeTaskFilter]);
+
+  const selectedRunObj = useMemo(() => runs.find((r) => r.run_id === selectedRunId) || null, [runs, selectedRunId]);
 
   return (
     <div className="max-w-[1440px] mx-auto px-6 py-6 space-y-6">
@@ -359,36 +474,88 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
       {/* SUB-TAB 1: TANGIBLE MEMORY VAULT */}
       {subTab === 'vault' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            {[
-              { id: 'ALL', lbl: '全部记忆' },
-              { id: 'GUARDRAIL', lbl: '🛡️ GUARDRAIL 护栏' },
-              { id: 'SKILL', lbl: '⚙️ SKILL 技能' },
-              { id: 'PREFERENCE', lbl: '💜 PREFERENCE 个人喜好' },
-              { id: 'ACTIVE', lbl: '活跃 ACTIVE' },
-              { id: 'CANDIDATE', lbl: '待核验 CANDIDATE' },
-            ].map((f) => (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              {[
+                { id: 'ALL', lbl: '全部记忆' },
+                { id: 'GUARDRAIL', lbl: '🛡️ GUARDRAIL 护栏' },
+                { id: 'SKILL', lbl: '⚙️ SKILL 技能' },
+                { id: 'PREFERENCE', lbl: '💜 PREFERENCE 个人喜好' },
+                { id: 'ACTIVE', lbl: '活跃 ACTIVE' },
+                { id: 'CANDIDATE', lbl: '待核验 CANDIDATE' },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setTypeFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-full border transition ${
+                    typeFilter === f.id
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  {f.lbl}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs">
               <button
-                key={f.id}
-                onClick={() => setTypeFilter(f.id)}
-                className={`px-3 py-1.5 rounded-full border transition ${
-                  typeFilter === f.id
-                    ? 'bg-slate-900 text-white border-slate-900'
+                onClick={() => setGroupByTask(true)}
+                className={`px-3 py-1 rounded-lg font-semibold flex items-center gap-1 transition ${
+                  groupByTask ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <FolderKanban className="w-3.5 h-3.5 text-sky-600" /> 按清洗任务分组
+              </button>
+              <button
+                onClick={() => setGroupByTask(false)}
+                className={`px-3 py-1 rounded-lg font-semibold flex items-center gap-1 transition ${
+                  !groupByTask ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 text-slate-500" /> 平铺视图
+              </button>
+            </div>
+          </div>
+
+          {/* Task Filter Strip */}
+          {allVaultTasks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-slate-400 font-mono mr-1">来源任务筛选:</span>
+              <button
+                onClick={() => setVaultTaskFilter('ALL')}
+                className={`px-2.5 py-1 rounded-lg border font-mono ${
+                  vaultTaskFilter === 'ALL'
+                    ? 'bg-sky-600 text-white border-sky-600'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
                 }`}
               >
-                {f.lbl}
+                全部任务
               </button>
-            ))}
-          </div>
+              {allVaultTasks.map((tk) => (
+                <button
+                  key={tk}
+                  onClick={() => setVaultTaskFilter(tk)}
+                  className={`px-2.5 py-1 rounded-lg border font-mono ${
+                    vaultTaskFilter === tk
+                      ? 'bg-sky-600 text-white border-sky-600'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  {tk}
+                </button>
+              ))}
+            </div>
+          )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map((m) => {
+          {(() => {
+            const renderCard = (m: MemoryItem) => {
               const isFlipped = flippedIds.has(m.memory_id);
               const isSkill = m.memory_type === 'SKILL';
               const isPref = m.memory_type === 'PREFERENCE';
               const tf = (m.trigger_features || {}) as any;
               const isOverride = Boolean((m.validation_evidence as any)?.admin_override);
+              const srcTasks = extractSourceTasks(m);
 
               const headerBg =
                 m.status === 'REJECTED'
@@ -450,6 +617,16 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
                   <div className="p-4 flex-1 space-y-3 text-xs">
                     {!isFlipped ? (
                       <>
+                        {/* Explicit Task Provenance Pills */}
+                        <div className="flex flex-wrap items-center gap-1 text-[10px] font-mono">
+                          <span className="text-slate-400">来源任务:</span>
+                          {srcTasks.map((tk) => (
+                            <span key={tk} className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
+                              {tk}
+                            </span>
+                          ))}
+                        </div>
+
                         <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
                           <span
                             className={`px-2 py-0.5 rounded-full border ${
@@ -571,51 +748,158 @@ export const MemoryStudio: React.FC<Props> = ({ initialDistillRunId, onSecurityA
                   </div>
                 </motion.div>
               );
-            })}
-          </div>
+            };
+
+            if (!groupByTask) {
+              return <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">{filtered.map(renderCard)}</div>;
+            }
+
+            return (
+              <div className="space-y-6">
+                {vaultGroupedByTask.map(([taskLabel, groupItems]) => (
+                  <div key={taskLabel} className="space-y-3">
+                    <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                        <FolderKanban className="w-4 h-4 text-sky-600" />
+                        <span>来源清洗任务：{taskLabel}</span>
+                      </div>
+                      <span className="text-[11px] font-mono text-slate-500">{groupItems.length} 条记忆</span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {groupItems.map(renderCard)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       )}
 
       {/* SUB-TAB 2: DISTILLATION & CEGAR FORGE */}
       {subTab === 'forge' && (
         <div className="space-y-5">
-          <div className="card-elevated rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">一键离线经验蒸馏 · 三道零信任门禁安检</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                挑选任意一次真实清洗轨迹，体验「列名脱敏涡流 → MemoryAgent 结晶 → Gate 1/2/3 安检入库」
-              </p>
+          <div className="card-elevated rounded-2xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">按任务选择清洗轨迹 · 经验蒸馏与三道门禁安检</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  先选择具体的数据清洗任务与对应运行记录，再体验「列名脱敏涡流 → MemoryAgent 结晶 → Gate 1/2/3 安检入库」
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={runGate3Live}
+                    onChange={(e) => setRunGate3Live(e.target.checked)}
+                    disabled={distilling}
+                    className="accent-indigo-600"
+                  />
+                  实时跑 Gate 3 (~30s)
+                </label>
+                <button
+                  onClick={startDistill}
+                  disabled={distilling || !selectedRunId}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold shadow-xs"
+                >
+                  <Sparkles className="w-3.5 h-3.5" /> {distilling ? '蒸馏提纯中...' : '启动经验蒸馏'}
+                </button>
+                {distilling && (
+                  <button
+                    onClick={stopDistill}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-xs"
+                  >
+                    <Square className="w-3.5 h-3.5 fill-current" /> 停止蒸馏
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <select
-                value={selectedRunId}
-                onChange={(e) => setSelectedRunId(e.target.value)}
-                disabled={distilling}
-                className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-700 max-w-[320px]"
-              >
-                {runs.map((r) => (
-                  <option key={r.run_id} value={r.run_id}>
-                    [{r.source === 'web_live' ? 'LIVE' : r.source.replace('benchmark_', '')}] {r.task_id} · {r.run_id.slice(-10)}
-                  </option>
-                ))}
-              </select>
-              <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={runGate3Live}
-                  onChange={(e) => setRunGate3Live(e.target.checked)}
-                  className="accent-indigo-600"
-                />
-                实时跑 Gate 3 (~30s)
-              </label>
+
+            {/* Task Filter Pills */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-slate-400 font-mono mr-1">按任务分组筛选:</span>
               <button
-                onClick={startDistill}
-                disabled={distilling || !selectedRunId}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold"
+                onClick={() => setForgeTaskFilter('ALL')}
+                disabled={distilling}
+                className={`px-2.5 py-1 rounded-lg border font-mono ${
+                  forgeTaskFilter === 'ALL'
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                }`}
               >
-                <Sparkles className="w-3.5 h-3.5" /> {distilling ? '蒸馏提纯中...' : '启动经验蒸馏'}
+                全部任务 ({runs.length})
               </button>
+              {forgeTaskNames.map((tn) => (
+                <button
+                  key={tn}
+                  onClick={() => {
+                    setForgeTaskFilter(tn);
+                    const first = runs.find((r) => r.task_id === tn);
+                    if (first && !distilling) setSelectedRunId(first.run_id);
+                  }}
+                  disabled={distilling}
+                  className={`px-2.5 py-1 rounded-lg border font-mono ${
+                    forgeTaskFilter === tn
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  {tn}
+                </button>
+              ))}
             </div>
+
+            {/* Clickable Task Run Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto pr-1">
+              {forgeVisibleRuns.slice(0, 24).map((r) => {
+                const active = r.run_id === selectedRunId;
+                return (
+                  <button
+                    key={r.run_id}
+                    type="button"
+                    disabled={distilling}
+                    onClick={() => setSelectedRunId(r.run_id)}
+                    className={`text-left p-3 rounded-xl border transition ${
+                      active
+                        ? 'bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300'
+                        : 'bg-white border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                            r.source === 'web_live' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'
+                          }`}
+                        >
+                          {r.source === 'web_live' ? 'LIVE' : r.source.replace('benchmark_', '').toUpperCase()}
+                        </span>
+                        <span className="text-xs font-mono font-bold text-slate-900 truncate">{r.task_id}</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-500 shrink-0">改动 {r.changed_cells} 格</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-1 text-[10.5px] font-mono text-slate-500">
+                      <span className="truncate">{r.model || r.run_id.slice(-12)}</span>
+                      <span className={r.status === 'ok' ? 'text-emerald-700 font-semibold' : 'text-amber-700'}>
+                        {r.status === 'ok' ? 'PASS' : r.status} · {r.elapsed_s}s
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedRunObj && (
+              <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
+                <span>
+                  当前选中清洗任务：<b className="text-slate-900">{selectedRunObj.task_id}</b>（{selectedRunObj.run_id}）
+                </span>
+                <span>
+                  状态 {selectedRunObj.status} · 改动 {selectedRunObj.changed_cells} 格 · 注入记忆 {selectedRunObj.memories.length} 条
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

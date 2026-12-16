@@ -296,7 +296,6 @@ def stream_distill_from_run(
                 "tasks": vres.task_ids,
                 "note": vres.note,
             }
-            store.insert_memory(cand, event=f"DISTILL_{vres.decision}", detail=vres.note)
             yield _sse(
                 "gate_result",
                 {
@@ -310,6 +309,7 @@ def stream_distill_from_run(
                     "detail": vres.note,
                 },
             )
+            store.insert_memory(cand, event=f"DISTILL_{vres.decision}", detail=vres.note)
             yield _sse("complete", {"verdict": vres.decision, "memory": cand.to_dict()})
         else:
             # Fast mode: Gate 1 + Gate 2 verified live; Gate 3 queued as CANDIDATE (zero fake metrics!)

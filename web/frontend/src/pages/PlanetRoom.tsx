@@ -662,6 +662,14 @@ export const PlanetRoom: React.FC<Props> = ({
                 </span>
               </div>
               <div className="flex items-center gap-3">
+                {snapshot?.cleaned_csv_path && (
+                  <a
+                    href={`/api/history/${encodeURIComponent(snapshot.run_id)}/csv`}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold shadow-2xs"
+                  >
+                    <Download className="w-3 h-3" /> 下载已清洗 CSV
+                  </a>
+                )}
                 {rowsAfter.length > 0 && (
                   <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
                     <input
@@ -830,12 +838,22 @@ export const PlanetRoom: React.FC<Props> = ({
               </div>
 
               {snapshot && !isCleaning && (
-                <button
-                  onClick={() => onJumpDistill(snapshot.run_id)}
-                  className="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 transition"
-                >
-                  把本次清洗经验送去「记忆工坊」蒸馏 →
-                </button>
+                <div className="space-y-2 pt-1">
+                  {snapshot.cleaned_csv_path && (
+                    <a
+                      href={`/api/history/${encodeURIComponent(snapshot.run_id)}/csv`}
+                      className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition"
+                    >
+                      <Download className="w-3.5 h-3.5" /> 一键下载本次已清洗数据 (.csv)
+                    </a>
+                  )}
+                  <button
+                    onClick={() => onJumpDistill(snapshot.run_id)}
+                    className="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                  >
+                    把本次清洗经验送去「记忆工坊」蒸馏 →
+                  </button>
+                </div>
               )}
             </div>
 
