@@ -24,7 +24,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, triggerAuthRequired } from '../lib/api';
 import { getTaskZhLabel } from '../lib/taskLabels';
 import { InlineModelPicker } from '../components/InlineModelPicker';
 import type { HistorySummary, MemoryItem, SecurityAlertPayload } from '../lib/types';
@@ -337,8 +337,21 @@ export const MemoryStudio: React.FC<Props> = ({
     flash('已手动停止本次经验蒸馏');
   };
 
-  const startDistill = () => {
+  const startDistill = async () => {
     if (!selectedRunId) return;
+    try {
+      const auth = await api.authStatus();
+      if (!auth.unlocked) {
+        triggerAuthRequired('启动经验蒸馏与三道零信任门禁安检需要输入演示口令，已为您保护服务器 AI 额度。');
+        return;
+      }
+      if (auth.quota.used_today >= auth.quota.daily_limit) {
+        flash(`今日 AI 预算已达上限 (${auth.quota.used_today}/${auth.quota.daily_limit})，请明日再试`);
+        return;
+      }
+    } catch {
+      // ignore check error and proceed to EventSource
+    }
     if (distillEsRef.current) distillEsRef.current.close();
     setDistilling(true);
     setVortex(null);
@@ -360,6 +373,7 @@ export const MemoryStudio: React.FC<Props> = ({
       setFinalVerdict(JSON.parse((e as MessageEvent).data).verdict);
       setDistilling(false);
       loadAll();
+      window.dispatchEvent(new CustomEvent('cleanvault:auth-changed'));
       es.close();
       distillEsRef.current = null;
     });

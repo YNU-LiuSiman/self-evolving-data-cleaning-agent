@@ -17,6 +17,7 @@ import pandas as pd
 
 from project.benchmark import adapter
 from project.memory.schemas import utc_now_iso
+from web.backend.security_guard import safe_urlopen, validate_public_http_url
 from web.backend.workspace import UPLOADS_DIR, WEB_DATA_DIR, ensure_workspace
 
 API_CACHE_DIR = WEB_DATA_DIR / "api_cache"
@@ -988,10 +989,12 @@ def fetch_planet_data(planet_id: str, force_live: bool = False) -> dict[str, Any
 
 
 def fetch_arbitrary_public_url(url: str, title: str = "") -> dict[str, Any]:
-    """Fetch any user-pasted public JSON API URL, flatten list of records, and register as a cleanable planet."""
-    if not (url.startswith("https://") or url.startswith("http://")):
-        raise ValueError("URL must start with http:// or https://")
-    raw = _http_get_json(url, timeout=10)
+    """Fetch any user-pasted public JSON API URL (with strict SSRF IP firewall & 2MB cap)."""
+    clean_url = validate_public_http_url(url, allow_local_freellmapi=False)
+    req = urllib.request.Request(clean_url, headers={"User-Agent": "CleanVault-DataVerse/2.0"})
+    with safe_urlopen(req, timeout=10, allow_local_freellmapi=False) as resp:
+        raw_bytes = resp.read(2 * 1024 * 1024)
+    raw = json.loads(raw_bytes.decode("utf-8", errors="replace"))
     records: list[dict[str, Any]] = []
     if isinstance(raw, list):
         records = [r for r in raw if isinstance(r, dict)][:50]

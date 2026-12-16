@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from project import config
+from web.backend.security_guard import safe_urlopen, validate_public_http_url
 from web.backend.workspace import WEB_DATA_DIR, ensure_workspace
 
 LLM_CFG_PATH = WEB_DATA_DIR / "llm_runtime.json"
@@ -102,6 +103,7 @@ def save_runtime_config(
     cur = _read_saved()
     new_key = "" if clear_custom_key else (api_key.strip() if api_key is not None and api_key.strip() else cur.get("api_key", ""))
     new_url = (base_url or _DEFAULT_BASE_URL).strip().rstrip("/")
+    validate_public_http_url(new_url, allow_local_freellmapi=True)
     prev_url = (cur.get("base_url") or "").strip().rstrip("/")
     if cached_models is not None:
         new_cached = [str(x).strip() for x in cached_models if str(x).strip()]
@@ -121,15 +123,25 @@ def save_runtime_config(
 
 
 def test_connection(base_url: str, model: str, api_key: str | None = None) -> dict[str, Any]:
-    """Probe /models endpoint on the target OpenAI-compatible gateway (zero token cost)."""
+    """Probe /models endpoint on the target OpenAI-compatible gateway (SSRF-checked & zero key leakage)."""
     saved = _read_saved()
-    eff_url = (base_url or saved.get("base_url") or _DEFAULT_BASE_URL).strip().rstrip("/")
-    eff_key = (api_key or "").strip() or saved.get("api_key") or ""
-    if not eff_key:
-        try:
-            eff_key = config.get_api_key()
-        except Exception:
-            eff_key = ""
+    saved_url = (saved.get("base_url") or _DEFAULT_BASE_URL).strip().rstrip("/")
+    eff_url = (base_url or saved_url).strip().rstrip("/")
+    validate_public_http_url(eff_url, allow_local_freellmapi=True)
+
+    # CRITICAL SECURITY INVARIANT: Never send server's stored API key to a different/unknown base_url!
+    supplied_key = (api_key or "").strip()
+    if supplied_key:
+        eff_key = supplied_key
+    elif eff_url == saved_url:
+        eff_key = (saved.get("api_key") or "").strip()
+        if not eff_key:
+            try:
+                eff_key = config.get_api_key()
+            except Exception:
+                eff_key = ""
+    else:
+        eff_key = ""
 
     models_url = f"{eff_url}/models"
     t0 = time.time()
@@ -138,7 +150,7 @@ def test_connection(base_url: str, model: str, api_key: str | None = None) -> di
         if eff_key:
             headers["Authorization"] = f"Bearer {eff_key}"
         req = urllib.request.Request(models_url, headers=headers)
-        with urllib.request.urlopen(req, timeout=6) as resp:
+        with safe_urlopen(req, timeout=6, allow_local_freellmapi=True) as resp:
             ms = int((time.time() - t0) * 1000)
             body = json.loads(resp.read().decode("utf-8", errors="replace"))
             models = sorted(

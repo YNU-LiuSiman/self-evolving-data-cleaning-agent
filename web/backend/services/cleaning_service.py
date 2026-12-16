@@ -20,6 +20,7 @@ from project.benchmark import adapter, evaluator
 from project.memory.injector import detect_memory_adoption, extract_ast_features
 from project.memory.retriever import MemoryRetriever
 from project.memory.schemas import utc_now_iso
+from web.backend.security_guard import check_and_consume_llm_quota
 from web.backend.workspace import (
     UPLOADS_DIR,
     WEB_RUNS_DIR,
@@ -825,6 +826,11 @@ _JOBS_LOCK = threading.Lock()
 _JOBS: dict[str, _LiveCleanJob] = {}
 
 
+def active_clean_job_count() -> int:
+    with _JOBS_LOCK:
+        return sum(1 for j in _JOBS.values() if not j.finished)
+
+
 def start_clean_job(
     *,
     dataset_id: str,
@@ -832,6 +838,10 @@ def start_clean_job(
     max_rows: int | None = None,
     model_name: str | None = None,
 ) -> dict[str, Any]:
+    with _JOBS_LOCK:
+        active_cnt = sum(1 for j in _JOBS.values() if not j.finished)
+    check_and_consume_llm_quota(active_clean_jobs=active_cnt)
+
     job_id = f"job_{dataset_id}_{uuid.uuid4().hex[:8]}"
     job = _LiveCleanJob(job_id, dataset_id, use_memory, max_rows, model_name=model_name)
     with _JOBS_LOCK:

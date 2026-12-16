@@ -18,7 +18,8 @@ from project.memory.validator import (
     check_evidence,
     match_validation_tasks,
 )
-from web.backend.services.cleaning_service import get_history_detail
+from web.backend.services.cleaning_service import active_clean_job_count, get_history_detail
+from web.backend.security_guard import enter_distill_slot, leave_distill_slot
 from web.backend.workspace import (
     WEB_RUNS_DIR,
     get_live_store,
@@ -91,6 +92,13 @@ def stream_distill_from_run(
         run_rec = get_history_detail(run_id)
     except KeyError as exc:
         yield _sse("error", {"message": str(exc)})
+        return
+
+    try:
+        enter_distill_slot(active_clean_jobs=active_clean_job_count())
+    except Exception as exc:
+        detail = getattr(exc, "detail", str(exc))
+        yield _sse("error", {"message": str(detail)})
         return
 
     try:
@@ -340,6 +348,8 @@ def stream_distill_from_run(
 
     except Exception as exc:
         yield _sse("error", {"message": f"{type(exc).__name__}: {exc}", "traceback": traceback.format_exc()[-1000:]})
+    finally:
+        leave_distill_slot()
 
 
 def get_real_cegar_showcase() -> dict[str, Any]:

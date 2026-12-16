@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { BarChart3, CheckCircle2, Compass, History, Loader2, RotateCcw, Settings2, ShieldAlert, Sparkles } from 'lucide-react';
-import { api } from './lib/api';
+import React, { useCallback, useEffect, useState } from 'react';
+import { BarChart3, CheckCircle2, Compass, History, Loader2, Lock, RotateCcw, Settings2, ShieldAlert, Sparkles, Unlock } from 'lucide-react';
+import { api, type AuthStatusResponse } from './lib/api';
 import { getTaskZhLabel } from './lib/taskLabels';
 import type { PlanetItem, RunSnapshot, SecurityAlertPayload } from './lib/types';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { ModelSettingsModal } from './components/ModelSettingsModal';
+import { PasscodeModal } from './components/PasscodeModal';
 import { SecurityAlertModal } from './components/SecurityAlertModal';
 import { ExplorePlaza } from './pages/ExplorePlaza';
 import { PlanetRoom } from './pages/PlanetRoom';
@@ -32,6 +33,34 @@ export default function App() {
   const [resetting, setResetting] = useState<boolean>(false);
   const [memoryKey, setMemoryKey] = useState<number>(0);
   const [llmVersion, setLlmVersion] = useState<number>(0);
+  const [authState, setAuthState] = useState<AuthStatusResponse | null>(null);
+  const [passcodeOpen, setPasscodeOpen] = useState<boolean>(false);
+  const [passcodeHint, setPasscodeHint] = useState<string | undefined>(undefined);
+
+  const refreshAuthStatus = useCallback(() => {
+    api
+      .authStatus()
+      .then((res) => setAuthState(res))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshAuthStatus();
+    const onAuthRequired = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ message?: string }>).detail;
+      setPasscodeHint(detail?.message);
+      setPasscodeOpen(true);
+    };
+    const onAuthChanged = () => {
+      refreshAuthStatus();
+    };
+    window.addEventListener('cleanvault:auth-required', onAuthRequired);
+    window.addEventListener('cleanvault:auth-changed', onAuthChanged);
+    return () => {
+      window.removeEventListener('cleanvault:auth-required', onAuthRequired);
+      window.removeEventListener('cleanvault:auth-changed', onAuthChanged);
+    };
+  }, [refreshAuthStatus]);
 
   // Detached background live-cleaning job state (survives tab switches & history browsing!)
   const [bgJob, setBgJob] = useState<{ jobId: string; planet: PlanetItem; status: string } | null>(null);
@@ -87,9 +116,26 @@ export default function App() {
       setMemoryKey((k) => k + 1);
       alert('已重置为纯净 v2 基准记忆库！');
     } catch (e: any) {
-      alert(`重置失败：${e.message}`);
+      if (e?.status !== 401) {
+        alert(`重置失败：${e.message}`);
+      }
     } finally {
       setResetting(false);
+    }
+  };
+
+  const handleToggleLock = async () => {
+    if (authState?.unlocked) {
+      if (!window.confirm('确认切换回公网只读展示模式？切换后将清除本地解锁会话。')) return;
+      try {
+        await api.lock();
+        refreshAuthStatus();
+      } catch {
+        // ignore
+      }
+    } else {
+      setPasscodeHint(undefined);
+      setPasscodeOpen(true);
     }
   };
 
@@ -185,6 +231,33 @@ export default function App() {
             </button>
           )}
           <button
+            onClick={handleToggleLock}
+            title={
+              authState?.unlocked
+                ? `已解锁 AI 与写入权限（今日 AI 调用 ${authState.quota.used_today}/${authState.quota.daily_limit}），点击切换回只读模式`
+                : '当前处于零成本只读展示模式，点击输入口令解锁 AI 清洗与记忆编辑'
+            }
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              authState?.unlocked
+                ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800'
+                : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800'
+            }`}
+          >
+            {authState?.unlocked ? (
+              <>
+                <Unlock className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="hidden md:inline">
+                  已解锁 ({authState.quota.used_today}/{authState.quota.daily_limit})
+                </span>
+              </>
+            ) : (
+              <>
+                <Lock className="w-3.5 h-3.5 text-amber-600" />
+                <span className="hidden md:inline">只读模式 · 解锁</span>
+              </>
+            )}
+          </button>
+          <button
             onClick={() => setSettingsOpen(true)}
             title="热切换模型 API / FreeLLMAPI 本地聚合网关"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition"
@@ -261,6 +334,12 @@ export default function App() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onSaved={() => setLlmVersion((v) => v + 1)}
+      />
+      <PasscodeModal
+        open={passcodeOpen}
+        hint={passcodeHint}
+        onClose={() => setPasscodeOpen(false)}
+        onUnlocked={() => refreshAuthStatus()}
       />
       <SecurityAlertModal alert={securityAlert} onClose={() => setSecurityAlert(null)} />
     </div>

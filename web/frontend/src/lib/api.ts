@@ -8,16 +8,71 @@ import type {
   SecurityAlertPayload,
 } from './types';
 
+export interface AuthQuotaInfo {
+  date: string;
+  used_today: number;
+  daily_limit: number;
+  active_llm_jobs: number;
+  max_concurrent_llm: number;
+}
+
+export interface AuthStatusResponse {
+  unlocked: boolean;
+  auth_required: boolean;
+  quota: AuthQuotaInfo;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function parseApiErrorMessage(txt: string, status: number): string {
+  try {
+    const parsed = JSON.parse(txt);
+    if (parsed && typeof parsed.detail === 'string') return parsed.detail;
+  } catch {
+    // non-JSON body
+  }
+  return txt || `HTTP ${status}`;
+}
+
+export function triggerAuthRequired(message = '当前处于公网只读展示模式，请输入演示口令以解锁 AI 与写入功能') {
+  window.dispatchEvent(new CustomEvent('cleanvault:auth-required', { detail: { message } }));
+}
+
 async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     const txt = await res.text();
-    throw new Error(txt || `HTTP ${res.status}`);
+    const msg = parseApiErrorMessage(txt, res.status);
+    if (res.status === 401 && !url.includes('/api/auth/unlock')) {
+      triggerAuthRequired(msg);
+    }
+    throw new ApiError(msg, res.status);
   }
   return res.json();
 }
 
 export const api = {
+  authStatus: () => jsonReq<AuthStatusResponse>('/api/auth/status'),
+  unlock: async (passcode: string) => {
+    const data = await jsonReq<{ unlocked: boolean; token: string; quota: AuthQuotaInfo }>('/api/auth/unlock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode }),
+    });
+    window.dispatchEvent(new CustomEvent('cleanvault:auth-changed', { detail: { unlocked: true, quota: data.quota } }));
+    return data;
+  },
+  lock: async () => {
+    const data = await jsonReq<{ unlocked: boolean }>('/api/auth/lock', { method: 'POST' });
+    window.dispatchEvent(new CustomEvent('cleanvault:auth-changed', { detail: { unlocked: false } }));
+    return data;
+  },
   health: () => jsonReq<{ status: string }>('/api/health'),
   resetWorkspace: () => jsonReq<{ reset: boolean; stats: Record<string, unknown> }>('/api/workspace/reset', { method: 'POST' }),
 

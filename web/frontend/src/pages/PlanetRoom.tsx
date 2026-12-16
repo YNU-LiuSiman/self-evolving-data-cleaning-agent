@@ -503,9 +503,14 @@ export const PlanetRoom: React.FC<Props> = ({
       const job = await api.startCleanJob(planet.id, useMemory, selectedModel || undefined);
       onLiveJobStarted?.(job.job_id, planet);
       attachToJob(job.job_id);
+      window.dispatchEvent(new CustomEvent('cleanvault:auth-changed'));
     } catch (e: any) {
       setBotMood('alert');
-      setBotSpeech(`启动后台任务失败：${e.message}`);
+      setBotSpeech(
+        e?.status === 401
+          ? '当前处于公网只读展示模式，请在弹窗中输入演示口令后即可召唤 CleanBot 实时清洗。'
+          : `启动后台任务失败：${e.message}`
+      );
     }
   };
 
