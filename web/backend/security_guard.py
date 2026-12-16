@@ -167,8 +167,23 @@ def leave_distill_slot() -> None:
         _ACTIVE_DISTILL_COUNT = max(0, _ACTIVE_DISTILL_COUNT - 1)
 
 
-def _is_forbidden_ip(ip_str: str) -> bool:
+_FAKE_IP_NET = ipaddress.ip_network("198.18.0.0/15")
+
+
+def _is_ip_literal(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+
+def _is_forbidden_ip(ip_str: str, *, allow_fake_ip_dns: bool = False) -> bool:
     ip = ipaddress.ip_address(ip_str)
+    if allow_fake_ip_dns and ip.version == 4 and ip in _FAKE_IP_NET:
+        # Local Clash/Sing-box TUN Fake-IP DNS maps public domains onto 198.18.0.0/15;
+        # literal IP URLs (http://198.18.x.x) and all RFC1918/loopback/IMDS remain blocked.
+        return False
     return (
         ip.is_private
         or ip.is_loopback
@@ -197,8 +212,15 @@ def validate_public_http_url(url: str, *, allow_local_freellmapi: bool = False) 
     if allow_local_freellmapi and host in ("localhost", "127.0.0.1") and port == 3001:
         return raw
 
-    if host in ("localhost", "localhost.localdomain") or host.endswith(".local") or host.endswith(".internal"):
+    if (
+        host in ("localhost", "localhost.localdomain")
+        or host.endswith(".local")
+        or host.endswith(".internal")
+        or host.endswith(".arpa")
+    ):
         raise ValueError(f"SSRF 安全拦截：禁止访问本地或内网域名 ({host})")
+
+    allow_fake_ip_dns = (not _is_ip_literal(host)) and ("." in host)
 
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
@@ -210,7 +232,7 @@ def validate_public_http_url(url: str, *, allow_local_freellmapi: bool = False) 
 
     for info in infos:
         ip_str = info[4][0].split("%")[0]
-        if _is_forbidden_ip(ip_str):
+        if _is_forbidden_ip(ip_str, allow_fake_ip_dns=allow_fake_ip_dns):
             raise ValueError(f"SSRF 安全拦截：目标 {host} 解析到受保护的内网/回环/云元数据 IP ({ip_str})")
 
     return raw
