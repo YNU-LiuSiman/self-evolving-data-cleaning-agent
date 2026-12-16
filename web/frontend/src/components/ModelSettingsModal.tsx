@@ -39,7 +39,8 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) 
   const [baseUrl, setBaseUrl] = useState<string>('');
   const [model, setModel] = useState<string>('');
   const [apiKey, setApiKey] = useState<string>('');
-  const [maskedKey, setMaskedKey] = useState<string>('沿用服务端默认密钥');
+  const [maskedKey, setMaskedKey] = useState<string>('服务端内置密钥');
+  const [hasEffectiveKey, setHasEffectiveKey] = useState<boolean>(true);
   const [testing, setTesting] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<any>(null);
@@ -56,7 +57,8 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) 
         setPreset(cfg.preset || 'default');
         setBaseUrl(cfg.base_url || '');
         setModel(cfg.model || '');
-        setMaskedKey(cfg.masked_key || '沿用服务端默认密钥');
+        setMaskedKey(cfg.masked_key || '服务端内置密钥');
+        setHasEffectiveKey(cfg.has_effective_key !== false);
         setApiKey('');
         if (Array.isArray(cfg.cached_models) && cfg.cached_models.length > 0) {
           setTestResult({
@@ -112,6 +114,7 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) 
         cached_models: Array.isArray(testResult?.sample_models) ? testResult.sample_models : undefined,
       });
       setMaskedKey(res.masked_key || '已保存');
+      setHasEffectiveKey(res.has_effective_key !== false);
       setApiKey('');
       onSaved?.();
       onClose();
@@ -196,17 +199,22 @@ export const ModelSettingsModal: React.FC<Props> = ({ open, onClose, onSaved }) 
                   <div>
                     <label className="text-slate-600 font-semibold block mb-1">
                       API Key{' '}
-                      <span className="text-slate-400 font-normal">
-                        ({maskedKey || '沿用服务端默认密钥'})
+                      <span className={hasEffectiveKey ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>
+                        ({hasEffectiveKey ? `✅ ${maskedKey}` : maskedKey})
                       </span>
                     </label>
                     <input
                       type="password"
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
-                      placeholder="留空则沿用当前密钥"
+                      placeholder={hasEffectiveKey ? '服务端已保存密钥，留空即可直接使用' : '请输入 API Key'}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-slate-800 focus:outline-none focus:border-sky-500"
                     />
+                    {hasEffectiveKey && !apiKey && (
+                      <div className="text-[10.5px] text-emerald-700 mt-1">
+                        密钥托管在服务端，换电脑/换浏览器也无需重复填写。
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

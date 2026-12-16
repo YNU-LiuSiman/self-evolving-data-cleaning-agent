@@ -79,12 +79,27 @@ def get_public_config() -> dict[str, Any]:
     cur_model = saved.get("model") or _DEFAULT_MODEL
     if cur_model and cur_model not in cached:
         cached = [cur_model, *cached]
+    custom_key = (saved.get("api_key") or "").strip()
+    server_key = ""
+    if not custom_key:
+        try:
+            server_key = config.get_api_key().strip()
+        except Exception:
+            server_key = ""
+    has_effective_key = bool(custom_key or server_key)
+    if custom_key:
+        masked = _mask_key(custom_key)
+    elif server_key:
+        masked = f"服务端内置 {_mask_key(server_key)}"
+    else:
+        masked = "未配置密钥"
     return {
         "preset": saved.get("preset", "default"),
         "base_url": saved.get("base_url") or _DEFAULT_BASE_URL,
         "model": cur_model,
-        "has_custom_key": bool((saved.get("api_key") or "").strip()),
-        "masked_key": _mask_key(saved.get("api_key") or ""),
+        "has_custom_key": bool(custom_key),
+        "has_effective_key": has_effective_key,
+        "masked_key": masked,
         "cached_models": cached,
         "presets": PRESETS,
     }
