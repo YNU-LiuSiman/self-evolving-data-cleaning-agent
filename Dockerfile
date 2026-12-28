@@ -34,4 +34,4 @@ RUN mkdir -p /app/data/web
 
 EXPOSE 8000
 
-CMD ["uvicorn", "web.backend.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["python", "-m", "uvicorn", "web.backend.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

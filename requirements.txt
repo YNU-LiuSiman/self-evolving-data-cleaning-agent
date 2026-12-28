@@ -12,3 +12,6 @@ psutil>=5.9
 sqlalchemy>=2.0
 plotly>=5.0
 pytest>=8.0
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9
