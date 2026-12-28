@@ -32,6 +32,7 @@ data/web/
 # Web frontend dependencies (keep dist/ tracked for lightweight zero-build server git pull)
 web/frontend/node_modules/
 web/frontend/.vite_tmp/
+dist_portal/
 
 # OS / IDE
 .DS_Store

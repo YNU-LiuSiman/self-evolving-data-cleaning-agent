@@ -230,33 +230,43 @@ export default function App() {
               </span>
             </button>
           )}
-          <button
-            onClick={handleToggleLock}
-            title={
-              authState?.unlocked
-                ? `已解锁 AI 与写入权限（今日 AI 调用 ${authState.quota.used_today}/${authState.quota.daily_limit}），点击切换回只读模式`
-                : '当前处于零成本只读展示模式，点击输入口令解锁 AI 清洗与记忆编辑'
-            }
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-              authState?.unlocked
-                ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800'
-                : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800'
-            }`}
-          >
-            {authState?.unlocked ? (
-              <>
-                <Unlock className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="hidden md:inline">
-                  已解锁 ({authState.quota.used_today}/{authState.quota.daily_limit})
-                </span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-3.5 h-3.5 text-amber-600" />
-                <span className="hidden md:inline">只读模式 · 解锁</span>
-              </>
-            )}
-          </button>
+          {authState?.auth_required === false ? (
+            <span
+              title={`校内直连免密开放模式（今日 AI 调用 ${authState.quota.used_today}/${authState.quota.daily_limit}）`}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-800"
+            >
+              <Unlock className="w-3.5 h-3.5 text-emerald-600" />
+              <span>校内直连 ({authState.quota.used_today}/{authState.quota.daily_limit})</span>
+            </span>
+          ) : (
+            <button
+              onClick={handleToggleLock}
+              title={
+                authState?.unlocked
+                  ? `已解锁 AI 与写入权限（今日 AI 调用 ${authState.quota.used_today}/${authState.quota.daily_limit}），点击切换回只读模式`
+                  : '当前处于零成本只读展示模式，点击输入口令解锁 AI 清洗与记忆编辑'
+              }
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                authState?.unlocked
+                  ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800'
+                  : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800'
+              }`}
+            >
+              {authState?.unlocked ? (
+                <>
+                  <Unlock className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="hidden md:inline">
+                    已解锁 ({authState.quota.used_today}/{authState.quota.daily_limit})
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5 text-amber-600" />
+                  <span className="hidden md:inline">只读模式 · 解锁</span>
+                </>
+              )}
+            </button>
+          )}
           <button
             onClick={() => setSettingsOpen(true)}
             title="热切换模型 API / FreeLLMAPI 本地聚合网关"

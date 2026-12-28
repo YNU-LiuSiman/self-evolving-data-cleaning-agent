@@ -21,6 +21,7 @@ from web.backend.security_guard import (
     SESSION_TTL_S,
     check_and_consume_llm_quota,
     get_quota_status,
+    is_auth_required,
     is_request_unlocked,
     issue_session_token,
     require_unlocked,
@@ -88,7 +89,7 @@ class UnlockReq(BaseModel):
 def auth_status(request: Request) -> dict[str, Any]:
     return {
         "unlocked": is_request_unlocked(request),
-        "auth_required": True,
+        "auth_required": is_auth_required(),
         "quota": get_quota_status(active_clean_jobs=cleaning_service.active_clean_job_count()),
     }
 

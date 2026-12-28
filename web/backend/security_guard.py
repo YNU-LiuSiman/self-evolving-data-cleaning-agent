@@ -88,7 +88,15 @@ def verify_passcode(candidate: str | None) -> bool:
     return hmac.compare_digest(cand, get_passcode())
 
 
+def is_auth_required() -> bool:
+    """Return False when explicitly disabled for trusted campus/intranet deployment."""
+    val = (os.environ.get("CLEANVAULT_AUTH_REQUIRED", "1") or "1").strip().lower()
+    return val not in ("0", "false", "no", "off")
+
+
 def is_request_unlocked(request: Request) -> bool:
+    if not is_auth_required():
+        return True
     header_tok = request.headers.get("X-Demo-Token") or request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
     if verify_passcode(header_tok) or verify_session_token(header_tok):
         return True
@@ -99,6 +107,8 @@ def is_request_unlocked(request: Request) -> bool:
 
 
 def require_unlocked(request: Request) -> None:
+    if not is_auth_required():
+        return
     if not is_request_unlocked(request):
         raise HTTPException(
             status_code=401,

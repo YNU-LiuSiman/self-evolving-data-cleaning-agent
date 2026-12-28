@@ -1,0 +1,40 @@
+# Version control & local environments
+.git/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & local runtime state (NEVER bake into image)
+.secrets/
+*.key
+*.pem
+.env
+.env.*
+
+# Heavy local experiment runs / caches
+data/runs/
+data/logs/
+data/analysis/
+data/web/
+
+# Frontend source & node_modules (image serves prebuilt web/frontend/dist/)
+web/frontend/node_modules/
+web/frontend/.vite_tmp/
+web/frontend/src/
+
+# Prune huge upstream directories while keeping exact UniClean datasets & evaluate_result.py
+external/Uniclean-bench-Result/.git/
+external/Uniclean-bench-Result/.idea/
+external/Uniclean-bench-Result/baseline_*/
+external/Uniclean-bench-Result/Uniclean_*/
+external/Uniclean-bench-Result/uniclean_cleaners/
+external/Uniclean-bench-Result/datasets_and_rules/artificial_error_datasets/5_tax/dirty_mixed_*/
+external/Uniclean-bench-Result/datasets_and_rules/artificial_error_datasets/5_tax/tax_inject_error_bart_script.xml
+external/Uniclean-bench-Result/datasets_and_rules/artificial_error_datasets/6_soccer/dirty_mixed_*/
+external/Uniclean-bench-Result/datasets_and_rules/original_datasets/5_tax/
+external/Uniclean-bench-Result/datasets_and_rules/original_datasets/6_soccer/
+external/ai-data-science-team/.git/
